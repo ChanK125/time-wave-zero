@@ -75,8 +75,10 @@ test('casting follows the exact odds', () => {
   assert.deepEqual(e.readCast([9, 8, 7, 6, 7, 8]), { primary: '101010', relating: '001110', changing: [1, 4] });
 });
 
-test('King Wen has the three features McKenna described', () => {
-  assert.deepEqual(e.sequenceFeatures(e.KING_WEN), { noFives: true, threeToOne: true, closesAtNine: true });
+test('King Wen has the features McKenna and Chan described', () => {
+  assert.deepEqual(e.sequenceFeatures(e.KING_WEN), {
+    noFives: true, threeToOne: true, closesAtNine: true, bigSteps: true, alternates: true, balancedFours: true, widePairs: true,
+  });
 });
 
 test('the fair test compares like with like', () => {

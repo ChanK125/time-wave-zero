@@ -119,6 +119,21 @@ export function sampleWindow(w, x0, x1, n, a = 64, sub = 4) {
   return { lo, hi };
 }
 
+/** Days before the end where McKenna's curve has an infinite slope: 2304/7, about 329.14. */
+export const STEEP = 2304 / 7;
+/**
+ * The curve around that point, magnified 64^zooms times both ways: its height at d relative
+ * to the point, for d from -0.14 to 0.14. Multiplying 2304/7 by 64 adds a whole number of
+ * repeats, so every level reads the same place in the numbers and each zoom adds the same
+ * steepness, w[330] - w[329]: 49 for McKenna's numbers, 51 without the half twist.
+ */
+export function steepCurve(w, zooms, d) {
+  const here = interpolate(w, STEEP);
+  let sum = d * (zooms * (w[330] - w[329]) + w[6] - w[5]);
+  for (let j = 0, p = 1; j < 9; j++, p *= 64) sum += (interpolate(w, STEEP + d * p) - here) / p;
+  return sum;
+}
+
 // ---- Dates -----------------------------------------------------------------
 // Julian Day Numbers. Civil dates are Gregorian from 15 October 1582 and Julian
 // before it, as historians write them. Years are astronomical (0 = 1 BCE).
@@ -183,7 +198,10 @@ export function readCast(lines) {
 /** The face of each coin, 2 or 3, for the six lines. A byte below 128 is a 2. */
 export const coinFaces = (bytes) => Array.from({ length: 6 }, (_, i) => [0, 1, 2].map((j) => (bytes[i * 3 + j] < 128 ? 2 : 3)));
 
-/** Six lines from random bytes: 18 are used for coins, 6 for yarrow. Both give the exact odds. */
+/**
+ * Six lines from random bytes: 18 are used for coins, 6 for yarrow. Coins get the exact odds
+ * of fair coins, yarrow those of Zhu Xi's reconstruction of 1186.
+ */
 export function castFromBytes(bytes, method) {
   let i = 0;
   return Array.from({ length: 6 }, () => castLine(method, () => bytes[i++] / 256));
@@ -206,6 +224,15 @@ export function whereToLook(lines) {
     case 5: return [at('relating', still[0])];
     default: return [/^(1+|0+)$/.test(primary) ? at('primary', 'all') : at('relating', 'judgement')];
   }
+}
+
+/**
+ * Another hexagram for a blind reading test, any of the other 63 with equal chance, and
+ * whether it is shown first. Cast hexagrams are equally likely too, so nothing gives it away.
+ */
+export function decoy(primary, random) {
+  const i = Math.floor(random() * 63);
+  return { hex: KING_WEN.filter((x) => x !== primary)[i], first: random() < 0.5 };
 }
 
 const firstPrimes = (n) => {
@@ -249,6 +276,9 @@ export function sha256(text) {
   hash.forEach((x, i) => out.setInt32(i * 4, x));
   return new Uint8Array(out.buffer);
 }
+
+/** What RANDOM.ORG is sent in place of a word: half of its SHA-256, in hexadecimal. */
+export const wordCode = (word) => [...sha256(word.trim().normalize('NFC')).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** The bytes behind a cast from an outside reading. The same reading and moment always give the same cast. */
 export const mixReading = (reading, at) => sha256(`${reading} | ${at}`);
@@ -316,6 +346,36 @@ export function jingFangOrder() {
   });
 }
 
+/** Lines that 300 excavated castings came out as, 5th to 3rd centuries BC (Shaughnessy 2022). */
+export const EXCAVATED = { 5: 8, 6: 155, 7: 118, 8: 16, 9: 3 };
+
+// ---- Pairing the hexagrams ---------------------------------------------------------
+
+/**
+ * Who may partner whom, and the fewest lines all 32 pairs can change in total. The
+ * traditional pairs reach the best total for `traditional` (Radisic 2026).
+ */
+export const PAIRING = {
+  traditional: { best: 120, partners: (hex) => [inverse(hex), complement(hex)] },
+  opposite: { best: 192, partners: (hex) => [complement(hex)] },
+  both: { best: 96, partners: (hex) => [inverse(hex), complement(hex), inverse(complement(hex))] },
+};
+/** The hexagrams that may partner this one: never itself, and none twice. */
+export const partnersOf = (hex, rule) => [...new Set(PAIRING[rule].partners(hex))].filter((x) => x !== hex);
+/** The traditional partner: turned upside down or, if that changes nothing, opposite. */
+export const traditionalPartner = (hex) => (inverse(hex) === hex ? complement(hex) : inverse(hex));
+
+/**
+ * The two sets of eight hexagrams, at least three lines apart, that hold four doubled
+ * trigrams, the most possible (Kim 2026). Each is the other turned upside down.
+ */
+export const CODES = [
+  ['000000', '000111', '011011', '011100', '101010', '101101', '110001', '110110'],
+  ['000000', '001110', '010101', '011011', '100011', '101101', '110110', '111000'],
+];
+/** Lines to change to reach the nearest hexagram of the code: 0, 1 or 2. */
+export const codeDistance = (hex, code) => Math.min(...code.map((c) => hamming(hex, c)));
+
 const HUANG_TI = [
   1, 2, 33, 34, 4, 3, 26, 25, 40, 39, 31, 32, 36, 35, 28, 27, 24, 23, 45, 46, 60, 59, 18, 17, 43, 44,
   57, 58, 8, 7, 54, 53, 6, 5, 47, 48, 37, 38, 12, 11, 42, 41, 30, 29, 63, 64, 56, 55, 15, 16, 19, 20,
@@ -332,16 +392,44 @@ export function randomClosingSequence(random) {
   }
 }
 
-/** The three properties McKenna pointed to in the King Wen order. */
+/**
+ * Three properties McKenna pointed to in the King Wen order, then four from Chan's 2026
+ * preprint. Chan's use the 63 steps from first to last, without the step back to the start.
+ * Each asks whether the order does at least as well as King Wen.
+ */
 export function sequenceFeatures(seq) {
   const h = firstOrderDifference(seq);
   const { closes, start } = closure(h);
+  let total = 0;
+  let within = 0;
+  let squares = 0;
+  let products = 0;
+  for (let i = 0; i < 63; i++) {
+    total += h[i];
+    squares += h[i] * h[i];
+    if (i % 2 === 0) within += h[i];
+    if (i < 62) products += h[i] * h[i + 1];
+  }
+  // How strongly each step resembles the next. Below zero, large and small steps alternate.
+  const mean = total / 63;
+  const echo = (products - mean * (2 * total - h[0] - h[62]) + 62 * mean * mean) / (squares - 63 * mean * mean);
+  let balanced = 0;
+  for (let i = 0; i < 64; i += 4) {
+    let solid = 0;
+    for (let j = i; j < i + 4; j++) for (const c of seq[j]) if (c === '1') solid++;
+    if (solid === 12) balanced++;
+  }
   return {
     noFives: !h.includes(5),
     threeToOne: h.filter((d) => d % 2 === 0).length === 48,
     closesAtNine: closes && start === 9,
+    bigSteps: total >= 211,
+    alternates: echo <= KING_WEN_ECHO + 1e-9,
+    balancedFours: balanced >= 7,
+    widePairs: within / 32 - (total - within) / 31 >= 120 / 32 - 91 / 31 - 1e-9,
   };
 }
+const KING_WEN_ECHO = -29479 / 119385; // the same sum for King Wen, worked out exactly
 
 // ---- Chance tests ---------------------------------------------------------------
 
@@ -408,6 +496,85 @@ export function freeEndTest(w, eventJDs, zeroJD, random, trials = 300, share = 1
     }
   }
   return { events: events.length, actual, trials, p: (atLeast + 1) / (trials + 1) };
+}
+
+/**
+ * The fair test for every wave and every look-ahead share at once, so that no one answer can
+ * be picked out. All cells use the same shuffled waves. `waves` is a list of number sets.
+ * `free` lets each shuffled wave choose the best of the end dates 2001 to 2050; it is null
+ * with fewer than five events before 2001. Each cell is { actual, p }.
+ */
+export function fairGrid(waves, eventJDs, zeroJD, random, shares, trials = 1000, freeTrials = 200, say = () => {}) {
+  const events = eventJDs.filter((jd) => jd < zeroJD);
+  const from = toJD(2001, 1, 1, 6);
+  const to = toJD(2050, 12, 31, 6);
+  const early = events.filter((jd) => jd < from);
+  /** Scores under every share, working out the wave at each event only once. */
+  const scores = (w, list, z) => {
+    const n = shares.map(() => 0);
+    for (const jd of list) {
+      const x = z - jd;
+      const f = wave(w, x);
+      shares.forEach((s, k) => { if (wave(w, x - x * s) < f) n[k]++; });
+    }
+    return n;
+  };
+  const compare = (list, count, chance, done) => {
+    const actual = waves.map((w) => scores(w, list, zeroJD));
+    const atLeast = waves.map(() => shares.map(() => 0));
+    for (let i = 0; i < count; i++) {
+      const s = chance(dataSet(firstOrderDifference(randomClosingSequence(random))));
+      actual.forEach((row, r) => row.forEach((a, k) => { if (s[k] >= a) atLeast[r][k]++; }));
+      if (i % 10 === 9) done((i + 1) / count);
+    }
+    return { events: list.length, trials: count, rows: actual.map((row, r) => row.map((a, k) => ({ actual: a, p: (atLeast[r][k] + 1) / (count + 1) }))) };
+  };
+  const fixed = compare(events, trials, (w) => scores(w, events, zeroJD), (p) => say(p * 0.1));
+  const free = early.length < 5 ? null : compare(early, freeTrials, (w) => {
+    const best = shares.map(() => -1);
+    for (let z = from; z <= to; z += 60) scores(w, early, z).forEach((n, k) => { if (n > best[k]) best[k] = n; });
+    return best;
+  }, (p) => say(0.1 + p * 0.9));
+  return { shares, fixed, free };
+}
+
+/** The chance of at least `hits` successes in `tries` fair coin tosses. */
+export function atLeastByLuck(hits, tries) {
+  if (hits <= 0) return 1;
+  let term = 0.5 ** tries; // the chance of all tries succeeding
+  let sum = 0;
+  for (let k = tries; k >= hits; k--) { sum += term; term *= k / (tries - k + 1); }
+  return Math.min(1, sum);
+}
+
+// ---- A singularity from random dates ----------------------------------------------
+
+export const PRESENT = 2026;
+/**
+ * Ages in years of made-up milestones, oldest first, from 30 to 4 billion years ago. With
+ * `thinning` they get rarer with age, evenly spread on a scale of powers of ten; without it
+ * every year is equally likely.
+ */
+export function randomMilestones(random, n = 20, thinning = true) {
+  const a = Math.log(30);
+  const b = Math.log(4e9);
+  return Array.from({ length: n }, () => (thinning ? Math.exp(a + random() * (b - a)) : 30 + random() * (4e9 - 30)))
+    .sort((p, q) => q - p);
+}
+/**
+ * Milestones per year (one over the gap to the next) against the time left before `year`,
+ * with a straight line fitted to the powers of ten. A slope of -1 is the curve that becomes
+ * infinite in that year. `fit` is R squared, the share of the variation the line explains.
+ */
+export function singularityFit(ages, year) {
+  const points = ages.slice(0, -1).map((age, i) => ({ x: Math.log10(year - PRESENT + age), y: -Math.log10(age - ages[i + 1]) }));
+  const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
+  const my = points.reduce((s, p) => s + p.y, 0) / points.length;
+  let xx = 0;
+  let yy = 0;
+  let xy = 0;
+  for (const { x, y } of points) { xx += (x - mx) ** 2; yy += (y - my) ** 2; xy += (x - mx) * (y - my); }
+  return { points, slope: xy / xx, start: my - (xy / xx) * mx, fit: (xy * xy) / (xx * yy) };
 }
 
 // ---- Related curves --------------------------------------------------------------

@@ -64,3 +64,12 @@ test('a reading that could not be saved survives a change in another tab, and is
   assert.equal(journal()[1].note, 'mine');
   assert.ok(!journal().some((c) => c.id === 'unsaved'));
 });
+
+test('a hope and a test are kept through edits and reloads', async () => {
+  const more = { hope: 'a yes', blind: { other: 5, right: false } };
+  a.changeJournal((l) => [{ ...cast('tested'), ...more }, ...l]);
+  b.changeJournal((l) => l.map((c) => (c.id === 'tested' ? { ...c, note: 'later' } : c)));
+  const c = await import('../js/state.js?c');
+  await c.load();
+  assert.deepEqual(c.state.casts[0], { ...cast('tested'), ...more, note: 'later' });
+});

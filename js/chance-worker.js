@@ -1,6 +1,6 @@
 import * as engine from './engine.js';
 
-const { toJD, seeded, hitsAt, slideZero, randomSequence, sequenceFeatures, fairTest, freeEndTest } = engine;
+const { toJD, seeded, hitsAt, slideZero, randomSequence, sequenceFeatures, fairTest, freeEndTest, fairGrid } = engine;
 
 /** Each job returns plain numbers. `say` reports progress from 0 to 1. */
 export const jobs = {
@@ -22,12 +22,11 @@ export const jobs = {
   order({ seed, trials }, say) {
     const random = seeded(seed);
     return [true, false].map((pairs, k) => {
-      const n = { noFives: 0, threeToOne: 0, all: 0 };
+      const n = { noFives: 0, threeToOne: 0, all: 0, bigSteps: 0, alternates: 0, balancedFours: 0, widePairs: 0 };
       for (let i = 0; i < trials; i++) {
         const f = sequenceFeatures(randomSequence(random, pairs));
-        if (f.noFives) n.noFives++;
-        if (f.threeToOne) n.threeToOne++;
-        if (f.noFives && f.threeToOne && f.closesAtNine) n.all++;
+        f.all = f.noFives && f.threeToOne && f.closesAtNine;
+        for (const k in n) if (f[k]) n[k]++;
         if (i % 5000 === 0) say((k + i / trials) / 2);
       }
       return n;
@@ -37,6 +36,7 @@ export const jobs = {
     ...fairTest(values, events, zero, seeded(seed), 1000, share),
     free: freeEndTest(values, events, zero, seeded(seed + 1), 300, share),
   }),
+  grid: ({ waves, events, zero, seed, shares }, say) => fairGrid(waves, events, zero, seeded(seed), shares, 1000, 200, say),
 };
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {

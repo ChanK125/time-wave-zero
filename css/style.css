@@ -235,3 +235,69 @@ thead th { color: var(--muted); font-size: 14px; }
   .timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   table { font-size: 14px; }
 }
+
+/* Steepness, codes and chance */
+button[aria-disabled='true'] { opacity: .55; cursor: default; }
+.steep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 clamp(24px, 4vw, 56px); align-items: start; }
+.steep > .small { grid-column: 1 / -1; max-width: none; }
+.steep-plot { height: 380px; margin-top: 0; }
+.legend { display: grid; gap: 6px; margin-block: 14px; font-variant-numeric: tabular-nums; }
+.legend li { display: flex; gap: 10px; align-items: start; }
+.mark { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+.mark0 { fill: var(--deep); }
+.mark1 { fill: var(--muted); }
+.mark2 { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.features .group th { font-weight: 600; padding-top: 20px; }
+.grid-table tbody th { min-width: 8.5em; }
+.grid-table td { position: relative; white-space: nowrap; padding-right: 22px; }
+.boxed { display: inline-block; margin: -4px 0 -4px -9px; padding: 3px 8px; border: 1px solid var(--accent); border-radius: 6px; font-weight: 600; }
+.boom { height: 380px; }
+@media (max-width: 900px) { .steep { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .grid-table tbody th { min-width: 6em; }
+  .grid-table td { white-space: normal; min-width: 6.4em; padding-right: 14px; }
+}
+/* A shadow at the right edge while there is more of a table to scroll to. The first layer moves with the table and covers it at the end. */
+.scroll:has(> table) {
+  background:
+    linear-gradient(to left, var(--bg) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to left, color-mix(in srgb, var(--muted) 35%, transparent), transparent) right / 16px 100% no-repeat scroll;
+}
+
+/* Casting and pairing */
+.checks { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.extra > p.field { margin-bottom: 5px; }
+.extra .segments { margin-bottom: 14px; }
+.extra .field + .small { margin-top: 8px; }
+.secret { margin-block: 24px 18px; padding: 18px 20px; border: 1px dashed var(--muted); border-radius: 6px; }
+.before h4 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
+.before h5 { margin: 0; font-size: 15px; font-weight: 600; }
+.before section { border-top: 6px solid var(--r3); padding-top: 14px; }
+.before .field { max-width: 68ch; }
+.before .field + .small { margin-top: 8px; }
+.picked { max-width: 68ch; border-left: 6px solid var(--r3); padding-left: 16px; margin-bottom: 24px; }
+.hope { white-space: pre-line; overflow-wrap: anywhere; }
+.found { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.found .odd { grid-template-columns: 1.5em minmax(0, 1fr) 3em; margin-bottom: 5px; }
+.found .track i { height: 10px; min-width: 2px; background: var(--muted); }
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.pairs .hex { padding: 10px 2px 6px; scroll-margin-block: 120px 220px; }
+.pairs .hex span { min-height: 1.25em; }
+.pairs .paired { background: var(--sky); }
+.pairs .paired span { color: var(--ink); }
+.pairs .offer { border: 2px dashed var(--accent); padding: 9px 1px 5px; }
+.pairs .offer span { color: var(--ink); font-weight: 600; }
+.score { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 12px; }
+.score p { margin-bottom: 4px; max-width: none; }
+@media (min-width: 901px) { .pairs { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .intro .segments { display: flex; }
+  .intro .segments label { flex: 1 1 auto; min-width: min-content; text-align: center; }
+  .intro .segments span { padding-inline: 8px; font-size: 14px; }
+  .result { scroll-margin-top: 100px; }
+  .score .readout-line { font-size: 16px; }
+  .score .row { gap: 8px 12px; margin-block: 8px; }
+  .score button { font-size: 15px; padding-inline: 11px; }
+  .score button.quiet { padding-inline: 0; }
+}
+@media (max-height: 560px) { .score { position: static; } }

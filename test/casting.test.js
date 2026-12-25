@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { sha256, castFromBytes, coinFaces, whereToLook, readCast, mixReading, KING_WEN } from '../js/engine.js';
-import { takeReading, findPlace, SourceError, SOURCES } from '../js/sources.js';
+import { sha256, wordCode, castFromBytes, coinFaces, whereToLook, readCast, mixReading, KING_WEN } from '../js/engine.js';
+import { takeReading, findPlace, noiseChoice, SourceError, SOURCES } from '../js/sources.js';
 
 test('SHA-256 matches the platform at every padding length', () => {
   for (let n = 0; n < 200; n++) {
@@ -84,4 +84,27 @@ test('a failing source says so and never invents a reading', async () => {
   await assert.rejects(takeReading('noise'), /limit/);
   answer({ geocoding: {} });
   assert.deepEqual(await findPlace('zzz'), []);
+});
+
+test('the noise of a day, or for a word', async () => {
+  const today = new Date('2026-12-25T01:00:00Z');
+  const day = (d) => noiseChoice({ kind: 'day', day: d }, today);
+  assert.deepEqual(noiseChoice(), { rnd: 'new', name: '' });
+  assert.deepEqual(day(' 2012-12-21 '), { rnd: 'date.2012-12-21', name: 'the numbers of 2012-12-21: ' });
+  assert.equal(day('2012-1-5').rnd, 'date.2012-01-05');
+  assert.equal(day('2006-03-11').rnd, 'date.2006-03-11');
+  assert.equal(day('2026-12-25').rnd, 'date.2026-12-25');
+  for (const bad of ['', 'soon', '2013-02-30', '2006-03-10', '2026-12-26', '-2012-12-21', '20120-1-1']) assert.throws(() => day(bad), (e) => e instanceof SourceError && e.input);
+  assert.throws(() => noiseChoice({ kind: 'word', word: '  ' }), SourceError);
+
+  const asked = [];
+  globalThis.fetch = async (url) => { asked.push(url); return new Response(Array(16).fill('0F').join('\n')); };
+  assert.equal(await takeReading('noise', { kind: 'day', day: '2012-12-21' }), `the numbers of 2012-12-21: ${'0f'.repeat(16)}`);
+  assert.equal(await takeReading('noise', { kind: 'word', word: ' Cafe\u0301 ' }), `the numbers for “Caf\u00e9”: ${'0f'.repeat(16)}`);
+  await assert.rejects(takeReading('noise', { kind: 'day' }), SourceError);
+  const url = 'https://www.random.org/integers/?num=16&min=0&max=255&col=1&base=16&format=plain&rnd=';
+  assert.deepEqual(asked, [`${url}date.2012-12-21`, `${url}id.${wordCode('Café')}`]);
+
+  answer({ http: new Response('Error: No randomization exists for that date', { status: 503 }) });
+  await assert.rejects(takeReading('noise', { kind: 'day', day: '2012-12-21' }), /no numbers for that day/);
 });

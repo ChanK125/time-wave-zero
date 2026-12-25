@@ -6,6 +6,12 @@ import { h, select, hexagram, calm } from './util.js';
 import { info, fullText } from './reading.js';
 
 const ORDERS = { kingwen: () => KING_WEN, fuxi: fuxiOrder, mawangdui: mawangduiOrder, jingfang: jingFangOrder };
+const ORIGIN = {
+  kingwen: 'The traditional order. A Han dynasty text from the tomb of the Marquis of Haihun numbers its hexagrams this way. That is the earliest firm evidence for it.',
+  fuxi: 'Counts from 0 to 63 in binary. The idea is credited to Shao Yong in the 11th century; the oldest known drawings date from about 1200.',
+  mawangdui: 'From a silk copy made about 175 BC and found in a tomb at Mawangdui. It is grouped by the upper three lines.',
+  jingfang: 'A scheme credited to Jing Fang, of the 1st century BC. Each group of eight starts from a doubled figure.',
+};
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** All 64 figures, with the complete text of the chosen one. */
@@ -48,10 +54,11 @@ export function browsePanel() {
     if (reveal && innerWidth < 900) detail.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
   }
 
+  const origin = h('p', { class: 'small', role: 'status' }, ORIGIN[order]);
   const el = h('div', { class: 'band split' },
     h('div', {}, h('p', {}, 'Six lines, each solid or broken, give 64 figures. The names, short readings and plain English were written for this app from the Chinese text, which is shown beside them.'), h('div', { class: 'row' },
-      select('Order', [['kingwen', 'King Wen, traditional'], ['fuxi', 'Fuxi, binary'], ['mawangdui', 'Mawangdui, silk text'], ['jingfang', 'Jing Fang, palaces']], order, (v) => { order = v; drawGrid(); }),
-      h('label', { class: 'field', for: 'find' }, h('span', {}, 'Find'), h('input', { id: 'find', type: 'search', placeholder: 'Number, name or pinyin', oninput: (e) => { query = e.target.value; drawGrid(); } }))), grid),
+      select('Order', [['kingwen', 'King Wen, traditional'], ['fuxi', 'Fuxi, binary'], ['mawangdui', 'Mawangdui, silk text'], ['jingfang', 'Jing Fang, palaces']], order, (v) => { order = v; origin.textContent = ORIGIN[v]; drawGrid(); }),
+      h('label', { class: 'field', for: 'find' }, h('span', {}, 'Find'), h('input', { id: 'find', type: 'search', placeholder: 'Number, name or pinyin', oninput: (e) => { query = e.target.value; drawGrid(); } }))), origin, grid),
     detail);
   drawGrid(); drawDetail();
   return Object.assign(el, { choose, detail });

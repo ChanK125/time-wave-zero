@@ -1,5 +1,5 @@
 import { dataSet, firstOrderDifference, toJD, fromJD } from './engine.js';
-import { SOURCES } from './sources.js';
+import { SOURCES, NOISE } from './sources.js';
 import { dateToISO, isoToDate, zeroJD } from './util.js';
 
 const KEY = 'time-wave-zero';
@@ -21,9 +21,12 @@ export const state = {
   mine: [], // the visitor's own events: { id, name, date }
   draft: ['', ''], // an event typed but not added yet: name, date
   custom: null, // a wave made in Build: { name, values }
-  casts: [], // the journal, newest first: { id, lines, method, source, at, reading, question, note }
+  casts: [], // the journal, newest first: { id, lines, method, source, at, reading, question, hope, blind, note }
   castFrom: 'device', // where the randomness comes from
   castPlace: null, // a town for the weather: { name, lat, lon }
+  castNoise: 'new', // which numbers to ask RANDOM.ORG for
+  askHope: false, // before a reading, ask what the visitor hoped for
+  blindTest: false, // before a reading, ask which of two is the one cast
 };
 
 /** Show the last `days` before the end date, with a little empty space after it. */
@@ -52,6 +55,7 @@ export async function load() {
   } catch { /* private browsing, or nothing saved */ }
   openJournal();
   if (!SOURCES.some((s) => s.id === state.castFrom)) state.castFrom = 'device';
+  if (!NOISE.some(([id]) => id === state.castNoise)) state.castNoise = 'new';
   readLink();
   if (!setValues(state.set)) state.set = 'kelley';
   if (state.compare && !setValues(state.compare)) state.compare = '';

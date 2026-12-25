@@ -1,13 +1,27 @@
-import { KING_WEN, fuxiOrder, mawangduiOrder, jingFangOrder, hamming, binaryValue, kingWenNumber, relatedCurve } from './engine.js';
+import { KING_WEN, fuxiOrder, mawangduiOrder, jingFangOrder, hamming, binaryValue, kingWenNumber, relatedCurve, CODES, codeDistance } from './engine.js';
 import { content, setValues } from './state.js';
 import { h, select, segments, canvas, colours, hexagram, calm } from './util.js';
 
 const ORDERS = { kingwen: ['King Wen', () => KING_WEN], fuxi: ['Fuxi', fuxiOrder], mawangdui: ['Mawangdui', mawangduiOrder], jingfang: ['Jing Fang', jingFangOrder] };
 const CUBE = fuxiOrder();
+/** Marks for hexagrams 0, 1 and 2 lines from a code: a square, a dot and an open triangle. */
+const MARKS = ['M-7-7H7V7H-7Z', 'M-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z', 'M0-9L8.5 6H-8.5Z'];
+const NS = 'http://www.w3.org/2000/svg';
+function markIcon(d) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '-11 -11 22 22');
+  svg.setAttribute('class', `mark mark${d}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', MARKS[d]);
+  svg.append(path);
+  return svg;
+}
 
 export function mathsView() {
   // ---- The cube ----
   let path = 'kingwen';
+  let code = null; // one of CODES, when the corners are coloured by it
   let angle = 0.6;
   let spin = !calm();
   let picked = ['111111', '101010'];
@@ -43,6 +57,27 @@ export function mathsView() {
     }
     for (const p of spots) {
       const on = picked.includes(p.hex);
+      if (code) {
+        const d = codeDistance(p.hex, code);
+        const shape = new Path2D(MARKS[d]);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.lineWidth = d === 2 ? 2 : 3;
+        ctx.strokeStyle = d === 2 ? c.ink : c.bg; // a pale edge lifts the filled marks off the lines
+        ctx.fillStyle = [c.deep, c.muted, c.bg][d];
+        ctx.stroke(shape);
+        ctx.fill(shape);
+        if (d === 2) ctx.stroke(shape);
+        if (on) {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = c.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, 7);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       ctx.fillStyle = on ? c.accent : c.deep;
       ctx.beginPath();
       ctx.arc(p.x, p.y, on ? 8 : 4, 0, 7);
@@ -69,6 +104,20 @@ export function mathsView() {
     const seq = ORDERS[path][1]();
     const total = seq.slice(1).reduce((n, hex, i) => n + hamming(hex, seq[i]), 0);
     pathNote.textContent = `${ORDERS[path][0]} changes ${total} lines over its 63 steps, ${(total / 63).toFixed(2)} on average. The shortest possible tour changes one line at a time, 63 in all.`;
+  }
+  const codeNote = h('div', { hidden: true });
+  function drawCode() {
+    codeNote.hidden = !code;
+    if (!code) return;
+    const at = [[], [], []];
+    for (const hex of CUBE) at[codeDistance(hex, code)].push(kingWenNumber(hex));
+    const list = (n) => n.sort((a, b) => a - b).join(', ');
+    codeNote.replaceChildren(
+      h('ul', { class: 'legend' },
+        h('li', {}, markIcon(0), h('span', {}, `${at[0].length} in the code: ${list(at[0])}`)),
+        h('li', {}, markIcon(1), h('span', {}, `${at[1].length} one line away: all the rest`)),
+        h('li', {}, markIcon(2), h('span', {}, `${at[2].length} two lines away: ${list(at[2])}`))),
+      h('p', {}, 'These eight hexagrams differ from each other in at least three lines, so any single wrong line can be put right. Four are doubled trigrams, the most such a set can hold. Only two sets manage it. From a 2026 preprint by Jon-Lark Kim; it says nothing about prediction.'));
   }
   let shown = false;
   let last = 0;
@@ -114,7 +163,7 @@ export function mathsView() {
   const rough = h('input', { id: 'rough', type: 'range', min: '0.3', max: '1', step: '0.01', value: '1', oninput: (e) => { H = +e.target.value; drawCurve(); } });
   function drawCurve() {
     dimension.replaceChildren(h('strong', {}, `Dimension ${(2 - H).toFixed(2)}`), H === 1
-      ? ' This is where the timewave sits. The curve is endlessly detailed, but its dimension is exactly 1, the same as a plain line.'
+      ? ' This is where the timewave sits. The curve is endlessly detailed, but its dimension is exactly 1, the same as a plain line. Published theorems cover curves of this kind; that they apply to the timewave was checked for this project.'
       : ' Fine detail now shrinks more slowly than the copies do, so the curve begins to fill the page.');
     rough.setAttribute('aria-valuetext', `Dimension ${(2 - H).toFixed(2)}`);
     curveNote.textContent = NOTES[kind];
@@ -136,7 +185,7 @@ export function mathsView() {
     ORDERS[order][1]().forEach((hex, i) => { ctx.beginPath(); ctx.arc(X(i), Y(binaryValue(hex)), 4, 0, 7); ctx.fill(); });
   });
   const BINARY = {
-    fuxi: 'Read a solid line as 1 and a broken line as 0, from the bottom up, and this order simply counts from 0 to 63. In 1703 Leibniz recognised his own binary numbers in it. The diagram dates from the 11th century, long after the I Ching itself.',
+    fuxi: 'Read a solid line as 1 and a broken line as 0, from the bottom up, and this order simply counts from 0 to 63. In 1703 Leibniz recognised his own binary numbers in it. The idea is credited to Shao Yong in the 11th century, and the oldest known drawings date from about 1200.',
     kingwen: 'The traditional order shows no such pattern. Its pairs follow a clear rule, but no accepted rule explains the order of the pairs.',
     mawangdui: 'A silk manuscript copied in the 170s BC groups the hexagrams by their upper three lines, which gives eight stripes.',
     jingfang: 'This Han dynasty scheme starts each group of eight from a doubled figure and changes one line at a time, until the last step turns three back together.',
@@ -150,7 +199,9 @@ export function mathsView() {
     h('section', { class: 'band split' }, cube,
       h('div', {}, h('h2', {}, 'A cube in six dimensions'),
         h('p', {}, 'Six lines with two states each are the 64 corners of a six-dimensional cube. Move along an edge and one line flips. Click two corners to compare them, or choose them below.'),
-        h('div', { class: 'row' }, select('Trace an order', [['', 'None'], ...orderOptions], path, (v) => { path = v; drawPath(); cube.redraw(); }), spinButton), pathNote, h('div', { class: 'row' }, corners), pair)),
+        h('div', { class: 'row' }, select('Trace an order', [['', 'None'], ...orderOptions], path, (v) => { path = v; drawPath(); cube.redraw(); }),
+          select('Colour by code', [['', 'None'], ['0', 'First code'], ['1', 'Second code']], '', (v) => { code = v ? CODES[v] : null; drawCode(); cube.redraw(); }), spinButton),
+        pathNote, codeNote, h('div', { class: 'row' }, corners), pair)),
     h('section', { class: 'band' }, h('h2', {}, 'The timewave has famous relatives'),
       h('p', {}, 'Take a shape, add smaller and smaller copies of itself, and never stop. How quickly the copies shrink decides how rough the result is.'),
       segments('Which curve', [['timewave', 'Timewave'], ['blancmange', 'Blancmange'], ['weierstrass', 'Weierstrass']], kind, (v) => { kind = v; drawCurve(); }),

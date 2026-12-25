@@ -2746,14 +2746,14 @@
  ],
  "zeroDates": [
   {
-   "id": "maya",
+   "id": "birthday",
    "date": [
-    2012,
-    12,
-    21
+    1971,
+    11,
+    16
    ],
-   "name": "21 December 2012",
-   "note": "McKenna's final choice, matching the end of a Maya Long Count cycle."
+   "name": "16 November 1971",
+   "note": "The first end date, his own 25th birthday. It passed before the wave was in print."
   },
   {
    "id": "hiroshima",
@@ -2774,6 +2774,16 @@
    ],
    "name": "22 December 2012",
    "note": "The date he printed in 1987."
+  },
+  {
+   "id": "maya",
+   "date": [
+    2012,
+    12,
+    21
+   ],
+   "name": "21 December 2012",
+   "note": "McKenna's final choice, matching the end of a Maya Long Count cycle."
   },
   {
    "id": "meyer",
@@ -3205,17 +3215,27 @@
    {
     "when": "c. 800 BC",
     "title": "The core of the I Ching",
-    "text": "The oldest layer of the text takes shape in China, give or take a century or two. Its hexagram order is later named after King Wen; who really made it is unknown."
+    "text": "The oldest layer of the text takes shape in China. This is the leading Western estimate; many scholars in China prefer a date about two centuries earlier. The hexagram order is later named after King Wen. Who really made it is unknown."
+   },
+   {
+    "when": "206 BC – AD 9",
+    "title": "The order in writing",
+    "text": "A text from this dynasty, buried with the Marquis of Haihun, numbers its hexagrams in the traditional order. It is the earliest firm evidence for that order. A silk copy from about 175 BC uses a different one."
+   },
+   {
+    "when": "1186",
+    "title": "Zhu Xi rebuilds the stalk method",
+    "text": "The steps used today, and so their odds, come from his reconstruction. Whether anyone cast that way in ancient times is an open question."
    },
    {
     "when": "1701",
     "title": "Bouvet writes to Leibniz",
-    "text": "A Jesuit in Peking sends Leibniz an 11th-century diagram of the hexagrams. Read in the right direction, it counts from 0 to 63 in binary."
+    "text": "A Jesuit in Peking sends Leibniz a diagram of the hexagrams, which arrives in 1703. Read in the right direction, it counts from 0 to 63 in binary. Leibniz already had binary numbers by 1678. The idea is credited to Shao Yong in the 11th century, but the oldest known drawings date from about 1200."
    },
    {
     "when": "1971",
     "title": "La Chorrera",
-    "text": "Terence and Dennis McKenna take psilocybin mushrooms in Colombia and expect the world to change. It does not. Terence starts working out when it will."
+    "text": "Terence and Dennis McKenna take psilocybin mushrooms in Colombia and expect the world to change. It does not. Terence starts working out when it will. His first end date is his own 25th birthday, 16 November that year."
    },
    {
     "when": "1975",
@@ -3230,7 +3250,7 @@
    {
     "when": "1990",
     "title": "The date settles",
-    "text": "After 18 November and then 22 December, the software's end date becomes 21 December 2012."
+    "text": "After 18 November and then 22 December, the software's end date becomes 21 December 2012, the end of a Maya calendar cycle. Recordings show he knew of the near match by 1983."
    },
    {
     "when": "1996",
@@ -3272,7 +3292,7 @@
    {
     "kind": "calculated",
     "title": "Its dimension is 1",
-    "text": "The curve has no slope anywhere and infinite length, yet its fractal dimension is exactly 1, like the blancmange curve. This proof was done for this project and has had no outside review."
+    "text": "The curve has infinite length and no finite slope at any point; at some points the slope is infinite. Yet its fractal dimension is exactly 1, like the blancmange curve. Published theorems cover curves of this kind. Checking that they apply here, and the proof about slopes, was done for this project and has had no outside review."
    },
    {
     "kind": "claim",
@@ -3282,7 +3302,7 @@
    {
     "kind": "claim",
     "title": "The King Wen order was designed for this",
-    "text": "He noticed that even steps outnumber odd ones exactly three to one, and that no step changes five lines. Both are true, but the known pairing of the hexagrams explains most of it."
+    "text": "He pointed out that even steps outnumber odd ones exactly three to one, and that no step changes five lines. Both are true, but the known pairing of the hexagrams explains most of it. The 1975 book words its rule differently; the ratio appears in the 1993 edition."
    },
    {
     "kind": "claim",
@@ -3292,12 +3312,17 @@
    {
     "kind": "open",
     "title": "Who made the King Wen order, and why?",
-    "text": "The pairs follow a clear rule. Nobody has found an accepted rule for the order of the pairs."
+    "text": "The pairs follow a clear rule. Nobody has found an accepted rule for the order of the pairs. The mathematician Donald Knuth calls the arrangement essentially random beyond the pairs and a few carefully placed figures."
    },
    {
     "kind": "open",
     "title": "Has the wave ever had a fair test?",
-    "text": "We found no published test against a list of events fixed in advance. On his own events the wave scores well with his end date under some scoring rules and not others. Under the rule the app starts with, most shuffled waves do as well once they may choose their own date. The Chance section lets you try."
+    "text": "We found no refereed study of the wave, and no published test against a list of events fixed in advance. On his own events the wave scores well with his end date under some scoring rules and not others. Under the rule the app starts with, most shuffled waves do as well once they may choose their own date. The Chance section lets you try."
+   },
+   {
+    "kind": "open",
+    "title": "How did ancient diviners cast?",
+    "text": "Of 300 numbers from excavated castings of the 5th to 3rd centuries BC, 52% are sixes and 39% are sevens. Neither coins nor today's stalk method would give that. Dice and stalks have both been suggested."
    }
   ],
   "cautions": [
@@ -3312,6 +3337,18 @@
    {
     "title": "384 days",
     "text": "Thirteen lunar months come to 383.90 days, so 384 is a good fit. We found no evidence that China used a fixed 384-day calendar."
+   },
+   {
+    "title": "Does casting know anything?",
+    "text": "At least fifteen controlled experiments have tested I Ching casts, nearly all run by parapsychologists. Early ones looked promising, later ones drifted back to chance, and together they give no reliable sign of an effect."
+   },
+   {
+    "title": "Why a reading feels right",
+    "text": "In one study of 100 students, 69% rated a text written to suit anyone as more meaningful than their genuine reading. A strong sense of fit is poor evidence that the cast chose well."
+   },
+   {
+    "title": "Dates for a singularity",
+    "text": "In 1960 a journal printed a population formula that became infinite on 13 November 2026. That day has passed. Made-up dates that thin out with age fit such curves too, as the Chance section shows."
    }
   ],
   "sources": [
@@ -3374,6 +3411,90 @@
    {
     "title": "The I Ching in Chinese, Wikisource",
     "url": "https://zh.wikisource.org/wiki/%E5%91%A8%E6%98%93"
+   },
+   {
+    "title": "Hanegraaff, Terence McKenna and 2012",
+    "url": "https://zenodo.org/records/19978660"
+   },
+   {
+    "title": "St John, Strange Attractor",
+    "url": "https://doi.org/10.7551/mitpress/14498.001.0001"
+   },
+   {
+    "title": "Hao, thesis on early Chinese classics",
+    "url": "https://edoc.ub.uni-muenchen.de/37553/1/Hao_Sutong.pdf"
+   },
+   {
+    "title": "Li Shangxin, the Haihun divination text (in Chinese)",
+    "url": "https://zhouyi.sdu.edu.cn/__local/4/E8/7D/1FF7CEDFA0B55D71B80EE151D14_FEC6C020_165077.pdf"
+   },
+   {
+    "title": "Zhu Xi's stalk method, translated by Adler",
+    "url": "https://www2.kenyon.edu/Depts/Religion/Fac/Adler/Writings/Qimeng-3.pdf"
+   },
+   {
+    "title": "Arrault, Mutations et calcul binaire (in French)",
+    "url": "https://shs.hal.science/halshs-02508831v1"
+   },
+   {
+    "title": "Strickland, Leibniz on Number Systems",
+    "url": "https://hdl.handle.net/10779/mmu.32466765"
+   },
+   {
+    "title": "Knuth, draft on the history of combinatorics",
+    "url": "https://www.gwern.net/doc/cs/algorithm/2005-knuth-taocp-v4-prefascicle4b.pdf"
+   },
+   {
+    "title": "Radisic, pairing the hexagrams (preprint)",
+    "url": "https://arxiv.org/abs/2601.07175"
+   },
+   {
+    "title": "Chan, statistics of the King Wen order (preprint)",
+    "url": "https://arxiv.org/abs/2604.09234"
+   },
+   {
+    "title": "Kim, hexagrams and codes (preprint)",
+    "url": "https://arxiv.org/abs/2610.33676"
+   },
+   {
+    "title": "Jiang and others, dimension of curves like the wave",
+    "url": "https://arxiv.org/abs/2510.02754"
+   },
+   {
+    "title": "Ferrera and others, curves with no finite slope",
+    "url": "https://doi.org/10.1007/s13398-024-01673-1"
+   },
+   {
+    "title": "Bartoš and others, 350,757 coin flips",
+    "url": "https://arxiv.org/abs/2310.04153"
+   },
+   {
+    "title": "Storm, meaningfulness in the I Ching",
+    "url": "https://jspr.spr.ac.uk/index.php/jspr/issue/download/4/2"
+   },
+   {
+    "title": "Roe and others, an I Ching experiment",
+    "url": "https://nectar.northampton.ac.uk/id/eprint/7038/1/Roe20147038.pdf"
+   },
+   {
+    "title": "Jaffé and others, how a coin flip strengthens feelings",
+    "url": "https://doi.org/10.1371/journal.pone.0220736"
+   },
+   {
+    "title": "Steegen and others, multiverse analysis",
+    "url": "https://doi.org/10.1177/1745691616658637"
+   },
+   {
+    "title": "Modis, Why the Singularity Cannot Happen",
+    "url": "https://zenodo.org/records/897873"
+   },
+   {
+    "title": "Korotayev, the 21st century singularity",
+    "url": "https://doi.org/10.1007/978-3-030-33730-8_26"
+   },
+   {
+    "title": "von Foerster and others, Doomsday, 1960",
+    "url": "https://doi.org/10.1126/science.132.3436.1291"
    }
   ]
  }
