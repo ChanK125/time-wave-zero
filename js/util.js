@@ -113,6 +113,14 @@ export function watchTheme() {
   document.fonts?.ready.then(refresh);
 }
 
+/** A row of links to headings further down a long page, added to `place`. Buttons, because the address holds the section. */
+export function jumps(heads, place) {
+  place.append(h('div', { class: 'jumps', role: 'group', 'aria-label': 'On this page' }, heads.map((head) => {
+    head.tabIndex = -1;
+    return h('button', { class: 'quiet', onclick: () => { head.focus({ preventScroll: true }); head.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); } }, head.textContent);
+  })));
+}
+
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Dates and numbers ---------------------------------------------------------

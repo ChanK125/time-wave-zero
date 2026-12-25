@@ -22,10 +22,10 @@ test('the result of a blind test in words', () => {
 
 test('the tally counts only tested readings', () => {
   const [yes, no] = [cast({ other: 2, right: true }), cast({ other: 2, right: false })];
-  const few = 'It takes at least 20 tests to mean much. Decide how many you will do before you start. ';
   assert.equal(tally([cast(), cast(null)]), '');
-  assert.equal(tally([yes, no, yes, cast()]), `So far you have picked your own reading 2 of 3 times. Luck alone does at least that well 50% of the time. ${few}Luck alone gives 50%.`);
-  assert.equal(tally(Array(20).fill(yes)), 'So far you have picked your own reading 20 of 20 times. Luck alone does at least that well less than 1% of the time. Luck alone gives 50%.');
+  assert.equal(tally([yes, no, yes, cast()]), 'Your score so far: 2 of 3. Luck alone gets about half right. It takes at least 20 tests to mean much, so decide now how many you will do.');
+  assert.equal(tally([...Array(14).fill(yes), ...Array(6).fill(no)]), 'Your score so far: 14 of 20. Luck alone does at least that well 6% of the time.');
+  assert.equal(tally(Array(20).fill(yes)), 'Your score so far: 20 of 20. Luck alone does at least that well less than 1% of the time.');
 });
 
 test('a hope goes with the copied reading, and only when there is one', () => {

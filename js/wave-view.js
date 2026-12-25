@@ -1,8 +1,8 @@
-import { wave, interpolate, falls, steepCurve, toJD, YEAR } from './engine.js';
+import { wave, interpolate, falls, toJD, YEAR } from './engine.js';
 import { state, content, update, onUpdate, frame, setValues, setOptions, link, validDate } from './state.js';
 import {
   h, select, toggle, segments, canvas, colours, dateName, duration, dateTicks, agoToJD, isoToDate, dateToISO,
-  zeroJD, framed, download, yearName, calm,
+  zeroJD, framed, download, yearName, jumps,
 } from './util.js';
 
 const SCREEN = 64 ** 3; // the original software divided the sum by this before showing it
@@ -27,99 +27,30 @@ function ridge(w, x, a, finest) {
   return sum;
 }
 
-const UNITS = [['hours', 3600], ['minutes', 60], ['seconds', 1], ['milliseconds', 1e-3, 'thousandths of a second'],
-  ['microseconds', 1e-6, 'millionths of a second'], ['nanoseconds', 1e-9, 'billionths of a second'],
-  ['picoseconds', 1e-12, 'trillionths of a second'], ['femtoseconds', 1e-15, 'thousandths of a trillionth of a second'],
-  ['attoseconds', 1e-18, 'millionths of a trillionth of a second']];
-/** A span under a day in words, down to the shortest units that have names. */
-export function shortTime(days) {
-  const s = days * 86400;
-  const [name, size, meaning] = UNITS.find(([, u]) => s >= u) ?? UNITS.at(-1);
-  return `${Number((s / size).toPrecision(2)).toLocaleString('en-GB')} ${name}${meaning ? ` (${meaning})` : ''}`;
-}
-
-/** The point where the slope is infinite, magnified again and again. */
-function steepPanel() {
-  const HALF = 0.14; // days either side of the point
-  const HIGH = 90; // units above and below it, just enough for the last zoom
-  const LAST = 12;
-  const w = setValues('kelley');
-  let zooms = 0;
-  let at = 0; // the zoom on screen, between two whole ones while it moves
-  let moving = 0;
-  const climb = (n) => (steepCurve(w, n, HALF) - steepCurve(w, n, -HALF)) / (2 * HALF);
-  const plot = canvas({ class: 'chart steep-plot', role: 'img' }, (ctx, W, H) => {
-    const c = colours();
-    const base = H - 26;
-    const Y = (v) => base / 2 - (v / HIGH) * (base / 2);
-    ctx.strokeStyle = c.rule;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(0.5, 0.5, W - 1, base - 1);
-    ctx.beginPath();
-    ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, base);
-    ctx.moveTo(0, base / 2); ctx.lineTo(W, base / 2);
-    ctx.stroke();
-    ctx.strokeStyle = c.muted;
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(0, Y(-HALF * climb(0))); ctx.lineTo(W, Y(HALF * climb(0)));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    const n = Math.floor(at);
-    const more = 64 ** (at - n);
-    ctx.strokeStyle = c.deep;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    const steps = Math.ceil(W) * 2;
-    for (let i = 0; i <= steps; i++) ctx.lineTo((i / steps) * W, Y(steepCurve(w, n, ((i / steps) * 2 - 1) * HALF / more) * more));
-    ctx.stroke();
-    ctx.fillStyle = c.accent;
-    ctx.beginPath();
-    ctx.arc(W / 2, base / 2, 5, 0, 7);
-    ctx.fill();
-    ctx.fillStyle = c.muted;
-    ctx.textAlign = 'left';
-    ctx.fillText('Nearer the end', 0, H - 6);
-    ctx.textAlign = 'right';
-    ctx.fillText('Further back', W, H - 6);
+const GAP = 12; // between two names in a row
+const NEAR = 4; // between a line and a name it passes
+const APART = 14; // the same, at the far end of a name, which would otherwise seem to belong to that line
+/**
+ * Where each event's name can go: { start, lane } or null, for events given in order of importance as { x, width }.
+ * A name stands to the right or left of its own line, which drops from its lane to the curve.
+ * No name touches another, and no line runs through a name.
+ */
+export function placeNames(events, lanes, W) {
+  const placed = [];
+  /** Whether the line at `x` keeps clear of a name. */
+  const clear = (x, name) => x < name.start - (name.start < name.x ? APART : NEAR) || x > name.end + (name.end > name.x ? APART : NEAR);
+  const fits = (name) => name.start > 0 && name.end < W - 4 && placed.every((p) => (p.lane === name.lane
+    ? name.start > p.end + GAP || name.end < p.start - GAP
+    : p.lane < name.lane ? clear(name.x, p) : clear(p.x, name)));
+  return events.map(({ x, width }) => {
+    for (let lane = 0; lane < lanes; lane++) {
+      for (const start of [x, x - width]) {
+        const name = { x, start, end: start + width, lane };
+        if (fits(name)) { placed.push(name); return name; }
+      }
+    }
+    return null;
   });
-  const readout = h('p', { class: 'readout-line', role: 'status' });
-  // Only marked as disabled: a button that is really disabled drops the keyboard focus.
-  const button = (label, to) => h('button', { onclick: () => { const n = to(); if (n !== zooms && n >= 0 && n <= LAST) move(n); } }, label);
-  const nearer = button('Zoom in 64 times', () => zooms + 1);
-  const wider = button('Zoom out', () => zooms - 1);
-  const again = button('Start again', () => 0);
-  function describe() {
-    const text = `Zoom ${zooms}: the line climbs ${Math.round(climb(zooms))} units a day on average`;
-    readout.replaceChildren(h('strong', {}, `${text}.`), ` This view is ${shortTime((2 * HALF) / 64 ** zooms)} wide.`);
-    plot.setAttribute('aria-label', `The curve around its steep point. ${text}.`);
-    nearer.setAttribute('aria-disabled', String(zooms === LAST));
-    for (const b of [wider, again]) b.setAttribute('aria-disabled', String(zooms === 0));
-  }
-  function move(to) {
-    const from = at;
-    const start = performance.now();
-    const mine = ++moving;
-    zooms = to;
-    describe();
-    const step = (t) => {
-      if (mine !== moving) return;
-      const share = Math.max(0, (t - start) / 600);
-      at = share < 1 ? from + (to - from) * share : to;
-      plot.redraw();
-      if (share < 1) requestAnimationFrame(step);
-    };
-    step(calm() || Math.abs(to - from) > 2 ? Infinity : start);
-  }
-  describe();
-  return h('section', { class: 'band steep' },
-    h('div', {}, h('h2', {}, 'Where the slope never settles'),
-      h('p', {}, 'The curve has no finite slope at any point. At a few points the slope is infinite. One lies 2,304/7 days before the end, about 329.14. Zoom in there, and every 64-fold step makes the line exactly 49 units steeper, without end.'),
-      h('div', { class: 'row' }, nearer, wider, again), readout),
-    h('div', {}, plot,
-      h('p', { class: 'small' }, 'The dot marks the point, and the dashed line keeps the slope of the first view. That view is 180 units high. Each zoom magnifies height and width alike, so a line with a settled slope would stop changing.')),
-    h('p', { class: 'small' }, 'Units are those of the raw sum, before the software divides by 262,144. Without the half twist each step adds 51 instead. This was worked out for this project and has had no outside review.'));
 }
 
 export function waveView() {
@@ -290,28 +221,28 @@ export function waveView() {
     // Events: a dot on the curve and, where there is room, a name in the sky
     const spots = [];
     if (state.markers) {
-      // Right to left, so a marker's line never runs through the name of a later one.
-      const lanes = [Infinity, Infinity, Infinity];
-      const title = readoutEl.parentElement;
-      const clear = title.offsetTop + title.offsetHeight + 14; // names stay below the readout
+      const box = readoutEl.parentElement;
+      const clear = box.offsetTop + box.offsetHeight + 14; // names stay below the readout
+      const lanes = [0, 1, 2].filter((k) => top - 34 - k * 18 > clear).length;
+      const pinned = (s) => state.pin !== null && Math.abs(s.jd - state.pin) < 0.51;
       const visible = allEvents().map((e) => ({ e, jd: eventJD(e) }))
         .map((s) => ({ ...s, x: xOf(s.jd) })).filter((s) => s.x > 2 && s.x < W - 2 && s.jd < z)
-        .sort((p, q) => q.x - p.x);
+        .sort((p, q) => pinned(q) - pinned(p) || q.x - p.x);
+      // Names stop at the end date's own line, or where the words “End date” begin if they stand on its left.
+      const ends = zx <= 0 || zx >= W ? W : W - zx > 170 ? zx - 3 : zx - 66;
+      const named = visible.filter((s) => s.x < ends);
+      const spot = new Map(placeNames(named.map((s) => ({ x: s.x, width: ctx.measureText(s.e.name).width })), lanes, W).map((p, i) => [named[i], p]));
       ctx.textAlign = 'left';
       for (const s of visible) {
         s.y = yOf(wave(w, z - s.jd, a));
-        const width = ctx.measureText(s.e.name).width;
-        const right = s.x + width + 8 > W;
-        const start = right ? s.x - width : s.x;
-        const lane = lanes.findIndex((begin, k) => top - 34 - k * 18 > clear && start + width < begin - 12);
         spots.push(s);
-        if (lane >= 0 && start > 0 && !(zx > 0 && zx < W && start + width > zx - 70)) {
-          for (let k = 0; k <= lane; k++) lanes[k] = Math.min(lanes[k], start);
-          const y = top - 34 - lane * 18;
+        const name = spot.get(s);
+        if (name) {
+          const y = top - 34 - name.lane * 18;
           ctx.fillStyle = c.muted;
           ctx.fillRect(s.x, y + 5, 1, Math.max(0, s.y - y - 5));
           ctx.fillStyle = c.ink;
-          ctx.fillText(s.e.name, start, y);
+          ctx.fillText(s.e.name, name.start, y);
         }
         ctx.beginPath();
         ctx.arc(s.x, s.y, 4.5, 0, 7);
@@ -327,7 +258,7 @@ export function waveView() {
     if (state.pin !== null && state.pin >= from && state.pin <= to && state.pin < z) {
       const x = xOf(state.pin);
       ctx.fillStyle = c.accent;
-      ctx.fillRect(x - 1, top - 10, 2, base - top + 10);
+      ctx.fillRect(x - 1, top - 2, 2, base - top + 2); // from below the words “End date”
       ctx.beginPath();
       ctx.arc(x, yOf(wave(w, z - state.pin, a)), 6, 0, 7);
       ctx.fill();
@@ -427,7 +358,7 @@ export function waveView() {
     e.note && h('p', {}, h('b', {}, 'The record: '), e.note),
     e.source && h('a', { href: e.source, target: '_blank', rel: 'noopener' }, 'Source'),
     e.verdict === 'mine' && h('button', {
-      class: 'quiet',
+      class: 'quiet danger',
       onclick: () => { update({ mine: state.mine.filter((m) => m.id !== e.id) }); inspector.querySelector('h2').focus(); },
     }, 'Delete this event'));
   function fillInspector() {
@@ -485,6 +416,7 @@ export function waveView() {
 
   const note = h('p', { class: 'note' });
   const setRow = h('div', { class: 'fields' });
+  const moreRow = h('div', { class: 'fields' });
   const sum = h('p', {});
   const zeroInput = h('input', {
     id: 'zero-date', type: 'text', size: 11, 'aria-describedby': 'zero-help',
@@ -494,7 +426,7 @@ export function waveView() {
       else { zeroHelp.textContent = 'Use year-month-day, such as 2012-12-21.'; e.target.setAttribute('aria-invalid', 'true'); }
     },
   });
-  const zeroHelp = h('span', { id: 'zero-help', class: 'small' });
+  const zeroHelp = h('p', { id: 'zero-help', class: 'small' });
   function setZero(d) {
     const shift = zeroJD(d) - zero();
     zeroInput.removeAttribute('aria-invalid');
@@ -502,7 +434,7 @@ export function waveView() {
   }
   function drawControls() {
     const preset = content.zeroDates.find((p) => p.date.join() === state.zero.join());
-    if (document.activeElement !== zeroInput) zeroInput.value = dateToISO(state.zero);
+    if (document.activeElement !== zeroInput) { zeroInput.value = dateToISO(state.zero); zeroInput.removeAttribute('aria-invalid'); }
     zeroHelp.textContent = preset?.note ?? 'Your own end date. Nothing in the mathematics picks one.';
     const options = setOptions();
     const s = content.sets.find((q) => q.id === state.set);
@@ -516,15 +448,18 @@ export function waveView() {
       : 'Height starts from zero, so small wiggles look small. The top still rescales to each view.'}${other}`;
     plot.setAttribute('aria-label', `The timewave from ${dateName(state.from)} to ${dateName(Math.min(state.to, zero()))}. Lower means more novelty in McKenna’s reading.${other} Arrow keys move, plus and minus zoom, Enter pins the date in the middle.`);
     // Rebuilding the row would interrupt a drag on the slider.
-    if (setRow.contains(document.activeElement) && document.activeElement.type === 'range') return;
-    keepFocus(setRow, () => fillControls(preset, options));
+    if (moreRow.contains(document.activeElement) && document.activeElement.type === 'range') return;
+    keepFocus(setRow, () => fillEnd(preset));
+    keepFocus(moreRow, () => fillControls(options));
   }
-  function fillControls(preset, options) {
-    setRow.replaceChildren(
-      h('div', { class: 'field wide' }, h('label', { for: 'zero-date' }, 'End date'),
-        h('div', { class: 'row' }, zeroInput,
-          ...content.zeroDates.map((p) => h('button', { class: 'chip', 'aria-pressed': String(p === preset), onclick: () => setZero(p.date) }, p.name))),
-        zeroHelp),
+  function fillEnd(preset) {
+    setRow.replaceChildren(h('div', { class: 'wide' }, h('div', { class: 'row' },
+      h('label', { class: 'field', for: 'zero-date' }, h('span', {}, 'End date'), zeroInput),
+      select('Or choose a known one', [...(preset ? [] : [['', 'Your own']]), ...content.zeroDates.map((p) => [p.id, p.name])], preset?.id ?? '',
+        (id) => { if (id) setZero(content.zeroDates.find((p) => p.id === id).date); })), zeroHelp));
+  }
+  function fillControls(options) {
+    moreRow.replaceChildren(
       select('Version of the wave', options, state.set, (v) => update({ set: v, compare: state.compare === v ? '' : state.compare })),
       select('Compare with', [['', 'Nothing'], ...options.filter(([id]) => id !== state.set)], state.compare, (v) => update({ compare: v })),
       h('label', { class: 'field', for: 'factor' }, h('span', {}, `Scaling factor: ${state.factor}`),
@@ -583,26 +518,31 @@ export function waveView() {
   const back = h('button', { onclick: () => resonate(state.factor) }, 'Step back ×', h('span', { class: 'f' }, '64'));
   const forward = h('button', { onclick: () => resonate(1 / state.factor) }, 'Step forward ÷', h('span', { class: 'f' }, '64'));
   const el = h('div', { class: 'view wave-view' },
+    h('div', { class: 'opening' }, h('h1', {}, 'The timewave'),
+      h('p', {}, 'Terence McKenna built this curve from the I Ching. He claimed that it charts novelty through history and ends on 21 December 2012. Nothing has ever shown that it does. ', h('a', { href: '#story' }, 'What is true, and what is not'))),
     h('div', { class: 'stage' },
-      h('div', { class: 'sky' }, h('h1', {}, 'The timewave'), readoutEl),
+      h('div', { class: 'sky' }, readoutEl),
       plot),
-    h('div', { class: 'axis-note' }, sum,
-      h('p', {}, 'Terence McKenna claimed this curve charts novelty through history and ends on 21 December 2012. Nothing has ever shown that it does. ', h('a', { href: '#story' }, 'What is true, and what is not')), spoken),
+    h('div', { class: 'axis-note' }, sum, spoken),
     h('div', { class: 'bar' },
       h('div', { class: 'row' },
-        h('button', { 'aria-label': 'Zoom in', onclick: () => zoom(0.5) }, 'Zoom in'),
-        h('button', { 'aria-label': 'Zoom out', onclick: () => zoom(2) }, 'Zoom out'),
-        back, forward),
-      h('div', { class: 'row scroll' }, content.views.map((v) => h('button', { class: 'chip', onclick: () => { frame(v.days); update(); } }, v.name)))),
+        h('button', { class: 'primary', onclick: () => zoom(0.5) }, 'Zoom in'),
+        h('button', { class: 'primary', onclick: () => zoom(2) }, 'Zoom out')),
+      h('div', { class: 'row scroll views', role: 'group', 'aria-label': 'Look at' }, h('span', { 'aria-hidden': 'true' }, 'Look at'),
+        content.views.map((v) => h('button', { class: 'chip', onclick: () => { frame(v.days); update(); } }, v.name)))),
     h('div', { class: 'columns' },
-      h('div', {}, setRow, note,
+      h('div', {}, setRow,
         h('p', { class: 'small' }, 'Drag to move. Pinch, or hold Ctrl or ⌘ and scroll, to zoom. Each ridge in the landscape adds finer detail from the sum; the palest is the whole wave.'),
-        h('div', { class: 'row' }, exports, status)),
+        h('details', {}, h('summary', {}, 'Change, compare or save the wave'), moreRow, note,
+          h('p', { class: 'small' }, 'Move to dates ', h('span', { class: 'f' }, '64'), ' times further from the end, or nearer to it. The curve keeps its shape exactly.'),
+          h('div', { class: 'row' }, back, forward),
+          h('div', { class: 'row' }, exports, status))),
       inspector),
-    steepPanel(),
     h('div', { class: 'band' }, h('h2', {}, 'Events on the wave'),
       h('p', {}, 'Most are McKenna’s own choices. A few are Peter Meyer’s or were added for reference. Each is marked by how well its date holds up. The link to the wave is interpretation in every case.'),
       eventList, h('h3', {}, 'Add your own'), form, mineNote));
+
+  jumps([...el.querySelectorAll('.band h2, .band h3')], el.querySelector('.bar'));
 
   const refresh = () => {
     plot.redraw(); drawInspector(); drawControls();

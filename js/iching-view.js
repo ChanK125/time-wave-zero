@@ -16,7 +16,7 @@ function journalPanel(look) {
   const say = h('p', { role: 'status', class: 'small', tabIndex: -1 });
   const same = (a, b) => !!a && a.id === b.id;
   const remove = (c) => { changeJournal((all) => all.filter((x) => !same(x, c))); open = null; draw(); say.textContent = 'Reading deleted.'; (list.querySelector('button') ?? say).focus(); };
-  const clear = h('button', { class: 'quiet', onclick: () => {
+  const clear = h('button', { class: 'quiet danger', onclick: () => {
     if (!clearing) { clearing = true; clear.textContent = `Really delete all ${state.casts.length}? This can’t be undone.`; return; }
     changeJournal(() => []); open = null; draw(); say.textContent = 'Journal cleared.'; say.focus();
   }, onblur: () => { if (clearing) { clearing = false; clear.textContent = 'Delete all'; } } }, 'Delete all');

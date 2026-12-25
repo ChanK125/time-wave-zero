@@ -1,6 +1,6 @@
-import { KING_WEN, fuxiOrder, mawangduiOrder, jingFangOrder, hamming, binaryValue, kingWenNumber, relatedCurve, CODES, codeDistance } from './engine.js';
+import { KING_WEN, fuxiOrder, mawangduiOrder, jingFangOrder, hamming, binaryValue, kingWenNumber, relatedCurve, steepCurve, CODES, codeDistance } from './engine.js';
 import { content, setValues } from './state.js';
-import { h, select, segments, canvas, colours, hexagram, calm } from './util.js';
+import { h, select, segments, canvas, colours, hexagram, calm, jumps } from './util.js';
 
 const ORDERS = { kingwen: ['King Wen', () => KING_WEN], fuxi: ['Fuxi', fuxiOrder], mawangdui: ['Mawangdui', mawangduiOrder], jingfang: ['Jing Fang', jingFangOrder] };
 const CUBE = fuxiOrder();
@@ -16,6 +16,101 @@ function markIcon(d) {
   path.setAttribute('d', MARKS[d]);
   svg.append(path);
   return svg;
+}
+
+const UNITS = [['hours', 3600], ['minutes', 60], ['seconds', 1], ['milliseconds', 1e-3, 'thousandths of a second'],
+  ['microseconds', 1e-6, 'millionths of a second'], ['nanoseconds', 1e-9, 'billionths of a second'],
+  ['picoseconds', 1e-12, 'trillionths of a second'], ['femtoseconds', 1e-15, 'thousandths of a trillionth of a second'],
+  ['attoseconds', 1e-18, 'millionths of a trillionth of a second']];
+/** A span under a day in words, down to the shortest units that have names. */
+export function shortTime(days) {
+  const s = days * 86400;
+  const [name, size, meaning] = UNITS.find(([, u]) => s >= u) ?? UNITS.at(-1);
+  return `${Number((s / size).toPrecision(2)).toLocaleString('en-GB')} ${name}${meaning ? ` (${meaning})` : ''}`;
+}
+
+/** The point where the slope is infinite, magnified again and again. */
+function steepPanel() {
+  const HALF = 0.14; // days either side of the point
+  const HIGH = 90; // units above and below it, just enough for the last zoom
+  const LAST = 12;
+  const w = setValues('kelley');
+  let zooms = 0;
+  let at = 0; // the zoom on screen, between two whole ones while it moves
+  let moving = 0;
+  const climb = (n) => (steepCurve(w, n, HALF) - steepCurve(w, n, -HALF)) / (2 * HALF);
+  const plot = canvas({ class: 'chart steep-plot', role: 'img' }, (ctx, W, H) => {
+    const c = colours();
+    const base = H - 26;
+    const Y = (v) => base / 2 - (v / HIGH) * (base / 2);
+    ctx.strokeStyle = c.rule;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, W - 1, base - 1);
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, base);
+    ctx.moveTo(0, base / 2); ctx.lineTo(W, base / 2);
+    ctx.stroke();
+    ctx.strokeStyle = c.muted;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(0, Y(-HALF * climb(0))); ctx.lineTo(W, Y(HALF * climb(0)));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const n = Math.floor(at);
+    const more = 64 ** (at - n);
+    ctx.strokeStyle = c.deep;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    const steps = Math.ceil(W) * 2;
+    for (let i = 0; i <= steps; i++) ctx.lineTo((i / steps) * W, Y(steepCurve(w, n, ((i / steps) * 2 - 1) * HALF / more) * more));
+    ctx.stroke();
+    ctx.fillStyle = c.accent;
+    ctx.beginPath();
+    ctx.arc(W / 2, base / 2, 5, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('Nearer the end', 0, H - 6);
+    ctx.textAlign = 'right';
+    ctx.fillText('Further back', W, H - 6);
+  });
+  const readout = h('p', { class: 'readout-line', role: 'status' });
+  // Only marked as disabled: a button that is really disabled drops the keyboard focus.
+  const button = (label, to) => h('button', { onclick: () => { const n = to(); if (n !== zooms && n >= 0 && n <= LAST) move(n); } }, label);
+  const nearer = button('Zoom in 64 times', () => zooms + 1);
+  const wider = button('Zoom out', () => zooms - 1);
+  const again = button('Start again', () => 0);
+  function describe() {
+    const text = `Zoom ${zooms}: the line climbs ${Math.round(climb(zooms))} units a day on average`;
+    readout.replaceChildren(h('strong', {}, `${text}.`), ` This view is ${shortTime((2 * HALF) / 64 ** zooms)} wide.`);
+    plot.setAttribute('aria-label', `The curve around its steep point. ${text}.`);
+    nearer.setAttribute('aria-disabled', String(zooms === LAST));
+    for (const b of [wider, again]) b.setAttribute('aria-disabled', String(zooms === 0));
+  }
+  function move(to) {
+    const from = at;
+    const start = performance.now();
+    const mine = ++moving;
+    zooms = to;
+    describe();
+    const step = (t) => {
+      if (mine !== moving) return;
+      const share = Math.max(0, (t - start) / 600);
+      at = share < 1 ? from + (to - from) * share : to;
+      plot.redraw();
+      if (share < 1) requestAnimationFrame(step);
+    };
+    step(calm() || Math.abs(to - from) > 2 ? Infinity : start);
+  }
+  describe();
+  return h('section', { class: 'band steep' },
+    h('div', {}, h('h2', {}, 'Where the slope never settles'),
+      h('p', {}, 'The curve has no finite slope at any point. At a few points the slope is infinite. One lies 2,304/7 days before the end, about 329.14. Zoom in there, and every 64-fold step makes the line exactly 49 units steeper, without end.'),
+      h('div', { class: 'row' }, nearer, wider, again), readout),
+    h('div', {}, plot,
+      h('p', { class: 'small' }, 'The dot marks the point, and the dashed line keeps the slope of the first view. That view is 180 units high. Each zoom magnifies height and width alike, so a line with a settled slope would stop changing.')),
+    h('p', { class: 'small' }, 'Units are those of the raw sum, before the software divides by 262,144. Without the half twist each step adds 51 instead. This was worked out for this project and has had no outside review.'));
 }
 
 export function mathsView() {
@@ -207,8 +302,10 @@ export function mathsView() {
       segments('Which curve', [['timewave', 'Timewave'], ['blancmange', 'Blancmange'], ['weierstrass', 'Weierstrass']], kind, (v) => { kind = v; drawCurve(); }),
       curveNote, curve,
       h('label', { class: 'field', for: 'rough' }, h('span', {}, 'Rough to smooth'), rough), dimension),
+    steepPanel(),
     h('section', { class: 'band split' }, h('div', {}, h('h2', {}, 'Leibniz and the binary order'), binaryNote,
       select('Order', orderOptions, order, (v) => { order = v; binaryNote.textContent = BINARY[v]; binary.redraw(); })), binary));
+  jumps([...el.querySelectorAll('h2')], el.firstElementChild);
   drawPair(); drawPath(); drawCurve();
   el.show = () => { shown = true; last = performance.now(); requestAnimationFrame(tick); cube.redraw(); curve.redraw(); binary.redraw(); };
   el.hide = () => { shown = false; };

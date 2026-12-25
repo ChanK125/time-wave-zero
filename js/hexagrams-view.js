@@ -58,7 +58,7 @@ export function browsePanel() {
   const el = h('div', { class: 'band split' },
     h('div', {}, h('p', {}, 'Six lines, each solid or broken, give 64 figures. The names, short readings and plain English were written for this app from the Chinese text, which is shown beside them.'), h('div', { class: 'row' },
       select('Order', [['kingwen', 'King Wen, traditional'], ['fuxi', 'Fuxi, binary'], ['mawangdui', 'Mawangdui, silk text'], ['jingfang', 'Jing Fang, palaces']], order, (v) => { order = v; origin.textContent = ORIGIN[v]; drawGrid(); }),
-      h('label', { class: 'field', for: 'find' }, h('span', {}, 'Find'), h('input', { id: 'find', type: 'search', placeholder: 'Number, name or pinyin', oninput: (e) => { query = e.target.value; drawGrid(); } }))), origin, grid),
+      h('label', { class: 'field', for: 'find' }, h('span', {}, 'Find'), h('input', { id: 'find', type: 'search', size: 24, placeholder: 'Number, name or pinyin', oninput: (e) => { query = e.target.value; drawGrid(); } }))), origin, grid),
     detail);
   drawGrid(); drawDetail();
   return Object.assign(el, { choose, detail });

@@ -29,9 +29,10 @@ export function tally(casts) {
   const all = casts.filter(tested);
   if (!all.length) return '';
   const right = all.filter((c) => c.blind.right).length;
+  const score = `Your score so far: ${right} of ${all.length}.`;
+  if (all.length < 20) return `${score} Luck alone gets about half right. It takes at least 20 tests to mean much, so decide now how many you will do.`;
   const luck = atLeastByLuck(right, all.length) * 100;
-  return `So far you have picked your own reading ${right} of ${all.length} times. Luck alone does at least that well ${luck < 1 ? 'less than 1' : Math.round(luck)}% of the time. ${
-    all.length < 20 ? 'It takes at least 20 tests to mean much. Decide how many you will do before you start. ' : ''}Luck alone gives 50%.`;
+  return `${score} Luck alone does at least that well ${luck < 1 ? 'less than 1' : Math.round(luck)}% of the time.`;
 }
 
 const METHOD = { coins: 'coin odds', yarrow: 'yarrow odds' };

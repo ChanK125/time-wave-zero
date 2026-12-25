@@ -1,5 +1,5 @@
 // Lets the app open without a connection. Fresh files win whenever there is one.
-const CACHE = 'time-wave-zero-4';
+const CACHE = 'time-wave-zero-5';
 const FILES = ['./', 'css/style.css', 'icon.svg', 'manifest.webmanifest', 'data/content.json', 'data/iching.json',
   ...['figtree-latin', 'figtree-latin-ext', 'marcellus-latin', 'marcellus-latin-ext'].map((f) => `fonts/${f}.woff2`),
   ...['app', 'engine', 'state', 'util', 'wave-view', 'build-view', 'iching-view', 'cast-panel', 'reading', 'sources', 'hexagrams-view', 'pair-game', 'maths-view', 'chance-view', 'chance-worker', 'story-view'].map((f) => `js/${f}.js`)];

@@ -5,7 +5,8 @@ import * as E from '../js/engine.js';
 import { jobs } from '../js/chance-worker.js';
 
 globalThis.document = { createElement: () => ({ append() {}, setAttribute() {}, addEventListener() {} }) };
-const { shortTime } = await import('../js/wave-view.js');
+const { placeNames } = await import('../js/wave-view.js');
+const { shortTime } = await import('../js/maths-view.js');
 const { portion, unusual, repeats } = await import('../js/chance-view.js');
 
 test('shuffles are tallied for McKenna’s three features and Chan’s four', () => {
@@ -58,4 +59,25 @@ test('the width of the steepness view is named from hours down to attoseconds', 
   assert.equal(shortTime(0.28 / 64), '6.3 minutes');
   assert.equal(shortTime(0.28 / 64 ** 6), '350 nanoseconds (billionths of a second)');
   assert.equal(shortTime(0.28 / 64 ** 12), '5.1 attoseconds (millionths of a trillionth of a second)');
+});
+
+test('no event name is crossed by another line or name', () => {
+  const W = 1000;
+  // The end of a view such as Recorded history, where names have to stand to the left of their lines.
+  const crowded = [[985, 170], [960, 230], [930, 100], [700, 160], [690, 90], [300, 120], [295, 80], [20, 60]].map(([x, width]) => ({ x, width }));
+  const spots = placeNames(crowded, 3, W);
+  assert.ok(spots.filter(Boolean).length >= 5);
+  assert.ok(spots[0], 'the first event, which may be the pinned one, always has room');
+  const placed = spots.filter(Boolean);
+  for (const a of placed) {
+    assert.ok(a.start > 0 && a.end < W);
+    for (const b of placed) {
+      if (a === b) continue;
+      if (a.lane === b.lane) assert.ok(a.end < b.start || b.end < a.start, 'two names touch');
+      if (a.lane > b.lane) assert.ok(a.x < b.start || a.x > b.end, 'a line runs through a name');
+      const far = b.start < b.x ? b.start : b.end;
+      if (a.lane > b.lane) assert.ok(Math.abs(a.x - far) >= 14, 'a name seems to belong to the line of another event');
+    }
+  }
+  assert.deepEqual(placeNames([{ x: 500, width: 80 }], 0, W), [null]);
 });

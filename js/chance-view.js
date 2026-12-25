@@ -1,7 +1,7 @@
 import { state, content, setValues, setOptions } from './state.js';
 import { allEvents, eventJD } from './wave-view.js';
 import { randomMilestones, singularityFit, seeded } from './engine.js';
-import { h, canvas, colours, dateName, zeroJD, select, segments } from './util.js';
+import { h, canvas, colours, dateName, zeroJD, select, segments, jumps } from './util.js';
 
 let worker;
 let next = 0;
@@ -131,6 +131,7 @@ export function chanceView() {
   let share = 64;
   const chosen = new Set(content.events.filter((e) => e.who === 'McKenna' && e.date).map((e) => e.id));
   const boxes = h('div', { class: 'boxes' });
+  const boxCount = h('summary', {});
   function drawBoxes() {
     boxes.replaceChildren(...allEvents().filter((e) => eventJD(e) < zeroJD(state.zero)).map((e) => h('label', { class: 'check' },
       h('input', { type: 'checkbox', checked: e.verdict === 'mine' ? !chosen.has(`off-${e.id}`) : chosen.has(e.id), onchange: (v) => {
@@ -142,6 +143,7 @@ export function chanceView() {
   const selected = () => allEvents().filter((e) => eventJD(e) < zeroJD(state.zero) && (e.verdict === 'mine' ? !chosen.has(`off-${e.id}`) : chosen.has(e.id)));
   const settings = () => JSON.stringify([state.zero, setValues(set), share, selected().map(eventJD)]);
   function clearStale() {
+    boxCount.textContent = `Events to use: ${selected().length} of ${boxes.children.length} chosen`;
     if (grid && gridWith !== gridSettings()) { grid = null; drawGrid(); }
     if (!test || ranWith === settings()) return;
     test = null;
@@ -324,9 +326,9 @@ export function chanceView() {
       h('p', { class: 'small' }, 'The features were chosen after looking at the order, so even 1 in 7,440 is not a fair measure of surprise. If any matching total counts, it is about 1 in 835. None of this says anything about time.')),
     h('section', { class: 'band' }, h('h2', {}, 'Give the wave a fair test'),
       h('p', {}, 'Fix the events, the end date and the rule first. An event scores if the wave falls over the next stretch of time, set as a share of the time left. Then score the same events on 1,000 waves made from shuffled pairs.'),
-      endNote, pick, h('h3', {}, 'Events to use'),
-      h('p', { class: 'small' }, 'McKenna chose the events that are ticked at first, so they are not independent. Changing the rule changes the answer too, which is a sign of a weak match. For a better test, untick them and add your own in the Wave section.'),
-      boxes, testButton, testNote, testPlot,
+      endNote, pick, h('details', {}, boxCount, boxes),
+      h('p', { class: 'small' }, 'McKenna chose the events that are ticked at first, so they are not independent. Changing the rule changes the answer too, which is a sign of a weak match. For a better test, open the list, untick them and add your own in the Wave section.'),
+      h('div', { class: 'row' }, testButton), testNote, testPlot,
       h('h3', {}, 'Every combination at once'),
       h('p', {}, 'Picking one version and one rule after seeing the answer proves nothing. This runs them all.'),
       h('div', { class: 'row' }, gridButton, gridBar), gridChoice, gridNote, gridTable),
@@ -339,6 +341,7 @@ export function chanceView() {
         h('button', { class: 'primary', onclick: newDates }, 'New random dates')),
       boomPlot, boomNote, boomText,
       h('p', {}, 'Andrey Korotayev, who studies these curves, accepts this bias but argues that the main lists mostly reflect real change.')));
+  jumps([...el.querySelectorAll('h2')], el.firstElementChild);
   drawOrder();
   drawBoom();
   const sync = () => {

@@ -28,6 +28,7 @@ export function castPanel(look) {
   const status = h('p', { class: 'status', role: 'status' });
   const note = h('p', { class: 'small' });
   const extra = h('div', {});
+  const howLine = h('summary', {});
   const actions = h('div', { class: 'row' });
   const table = h('ol', { class: 'throws', 'aria-label': 'The six lines, top line first' });
   const secret = h('p', { class: 'secret' }, 'Your lines are hidden until you choose.');
@@ -36,20 +37,22 @@ export function castPanel(look) {
   const result = h('div', { class: 'result', tabIndex: -1, hidden: true });
   const testBox = h('div', {});
   const noteBox = h('div', {});
-  const odds = h('div', { class: 'odds' });
+  const chances = h('div', { class: 'odds' });
+  // Folded: numbers are not the first thing to meet beside a personal question.
+  const odds = h('details', {}, h('summary', {}, 'The odds, and what excavated castings show'), chances);
   const methods = h('div', {}, segments('How to cast', [['coins', 'Three coins'], ['yarrow', 'Yarrow stalks']], method, (v) => { method = v; drawOdds(); reset(); }));
 
   // ---- Two questions before the reading ----
   const LATER = 'That will apply from your next cast.';
   // Said once, not again for every letter typed.
   const later = () => { if (!last && (now || busy || !before.hidden) && status.textContent !== LATER) status.textContent = LATER; };
-  const hopeBox = toggle('Ask what I was hoping for', state.askHope, (v) => { update({ askHope: v }); if (!before.hidden) later(); });
-  const testToggle = toggle('Test me: hide which reading is mine', state.blindTest, (v) => { update({ blindTest: v }); drawTable(); drawActions(); later(); });
+  const hopeBox = toggle('Ask what I was hoping for', state.askHope, (v) => { update({ askHope: v }); drawHow(); if (!before.hidden) later(); });
+  const testToggle = toggle('Test me: hide which reading is mine', state.blindTest, (v) => { update({ blindTest: v }); drawHow(); drawTable(); drawActions(); later(); });
   /** Whether the lines must stay out of sight. Whoever throws real coins knows them already. */
   const hiding = () => !last && (now ? now.blind : state.blindTest && from !== 'coins');
 
   function drawOdds() {
-    odds.replaceChildren(h('h3', {}, method === 'coins' ? 'The odds with three coins' : 'The odds with yarrow stalks'),
+    chances.replaceChildren(h('h3', {}, method === 'coins' ? 'The odds with three coins' : 'The odds with yarrow stalks'),
       ...ODDS[method].map((n, i) => h('div', { class: 'odd' }, h('span', {}, `${i + 6}, ${LINE[i + 6]}`), h('div', { class: 'track' }, h('i', { style: `width:${(n / 7) * 100}%` })), h('b', {}, `${n} in 16`))),
       h('p', { class: 'small' }, method === 'coins'
         ? 'Each coin counts 2 or 3. Both kinds of changing line are equally likely.'
@@ -98,8 +101,16 @@ export function castPanel(look) {
   }
   const focusEntry = () => actions.querySelector('button')?.focus();
 
+  /** What is chosen, for when the choices are folded away. */
+  const drawHow = () => {
+    const parts = [source(from).name.replace(/^./, (x) => x.toLowerCase()), from !== 'coins' && { coins: 'three coins', yarrow: 'yarrow stalks' }[method],
+      state.askHope && 'asking for your hope', state.blindTest && from !== 'coins' && 'testing you'].filter(Boolean);
+    howLine.replaceChildren(h('b', {}, 'How to cast: '), parts.join(', '));
+  };
+
   function drawSource() {
     const s = source(from);
+    drawHow();
     note.replaceChildren(s.note, ...(s.by ? [' From ', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.by), '.'] : []));
     methods.hidden = from === 'coins';
     odds.hidden = from === 'coins';
@@ -170,9 +181,11 @@ export function castPanel(look) {
   }
 
   // ---- Casting ----
+  /** On a small screen the lines fill in below the button, where they could be out of sight. */
+  const seeLines = () => { if (!table.hidden) table.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); };
   function enter(n) {
     entered.push(n);
-    drawTable();
+    drawTable(); seeLines();
     if (entered.length < 6) { status.textContent = `Line ${entered.length}: ${n}, ${LINE[n]}.`; drawActions(); actions.querySelectorAll('button')[n - 6].focus(); return; }
     ready({ id: newId(), source: 'coins', method: 'coins', at: new Date().toISOString(), lines: entered.slice() });
   }
@@ -219,10 +232,11 @@ export function castPanel(look) {
     if (now.blind) { ready(now.cast); return; }
     const next = () => {
       now.shown++;
-      drawTable();
+      drawTable(); seeLines();
       if (now.shown === 6) { clearInterval(timer); timer = 0; ready(now.cast); } else if (!all) status.textContent = `Line ${now.shown}: ${now.cast.lines[now.shown - 1]}, ${LINE[now.cast.lines[now.shown - 1]]}.`;
     };
     if (all && calm()) { now.shown = 5; next(); return; }
+    if (all) status.textContent = 'Casting…'; // first, because it moves the lines down
     next();
     if (!all) { const at = document.activeElement?.textContent; drawActions(); if (at === 'Throw one line') actions.querySelectorAll('button')[1]?.focus(); }
     if (all && now?.shown < 6) timer = setInterval(next, 420);
@@ -241,7 +255,8 @@ export function castPanel(look) {
     next();
     drawTable(); drawActions();
     status.textContent = 'Your cast is ready.';
-    before.focus({ preventScroll: true });
+    // Straight into the box, so that typing works at once.
+    (before.querySelector('textarea') ?? before).focus({ preventScroll: true });
     before.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
   }
 
@@ -292,10 +307,17 @@ export function castPanel(look) {
   const picker = select('Where the chance comes from', [], from, (v) => { from = v; update({ castFrom: v }); reset(); });
   picker.querySelector('select').append(group('No connection needed'), group('Live from outside'));
   picker.querySelector('select').value = from;
+  // Folded on a small screen, so that the button to cast is in sight.
+  const roomy = matchMedia('(min-width: 901px) and (min-height: 600px)');
+  const how = h('details', { class: 'how', open: roomy.matches }, howLine,
+    h('div', { class: 'fields' }, picker, methods, h('div', { class: 'wide checks' }, hopeBox, testToggle)), note);
+  let ownChoice = false; // once someone folds or unfolds it, it stays that way
+  howLine.addEventListener('click', () => { ownChoice = true; });
+  roomy.addEventListener('change', () => { if (!ownChoice) how.open = roomy.matches; });
   const el = h('div', {}, h('div', { class: 'band split' },
-    h('div', {}, h('div', { class: 'fields' }, h('label', { class: 'field wide', for: 'question' }, h('span', {}, 'Your question (optional, stays in this browser)'), question), picker, methods, h('div', { class: 'wide checks' }, hopeBox, testToggle)),
-      note, extra, table, secret, actions, status),
-    odds), h('div', { class: 'band after' }, before), h('div', { class: 'band after' }, result));
+    h('div', {}, h('div', { class: 'fields' }, h('label', { class: 'field wide', for: 'question' }, h('span', {}, 'Your question (optional, stays in this browser)'), question)),
+      how, extra, actions, status),
+    h('div', {}, table, secret, odds)), h('div', { class: 'band after' }, before), h('div', { class: 'band after' }, result));
   el.hide = () => { if (timer || busy) reset(); };
   /** The reading on show may have been edited or deleted in the journal, or in another tab. */
   el.show = () => {
@@ -330,5 +352,5 @@ export function notes(c, removed) {
   };
   return h('div', { class: 'notes' }, h('label', { class: 'field', for: id }, h('span', {}, 'Your notes'), h('textarea', { id, rows: 3, maxLength: 5000, oninput: save }, c.note ?? '')),
     h('div', { class: 'row' }, h('button', { onclick: async () => { try { await navigator.clipboard.writeText(asText(state.casts.find((x) => x.id === c.id) ?? c)); said.textContent = 'Copied.'; } catch { said.textContent = 'Your browser did not allow copying.'; } } }, 'Copy this reading'),
-      removed && h('button', { class: 'quiet', onclick: removed }, 'Delete this reading'), said));
+      removed && h('button', { class: 'quiet danger', onclick: removed }, 'Delete this reading'), said));
 }
