@@ -29,8 +29,9 @@ Over HTTPS the app also works offline after the first visit. When you change fil
 | `js/engine.js` | All the mathematics, with no page code. The Mac app mirrors it. |
 | `js/*-view.js` | One file per section |
 | `data/content.json` | Hexagrams, number sets, events, story and sources. Shared with the Mac app. |
+| `fonts/` | The two typefaces and their SIL Open Font Licenses |
 | `test/` | Engine tests and independently computed reference values |
 
-Settings, casts and your own events stay in your browser. The two typefaces load from Google Fonts, and system fonts are used if they cannot.
+Settings, casts and your own events stay in your browser. The site loads nothing from anywhere else. Its two typefaces, Figtree and Marcellus, are in `fonts/` with their licences.
 
 The Story section lists the sources behind the app.

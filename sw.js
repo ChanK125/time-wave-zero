@@ -1,6 +1,7 @@
 // Lets the app open without a connection. Fresh files win whenever there is one.
-const CACHE = 'time-wave-zero-1';
+const CACHE = 'time-wave-zero-2';
 const FILES = ['./', 'css/style.css', 'icon.svg', 'manifest.webmanifest', 'data/content.json',
+  ...['figtree-latin', 'figtree-latin-ext', 'marcellus-latin', 'marcellus-latin-ext'].map((f) => `fonts/${f}.woff2`),
   ...['app', 'engine', 'state', 'util', 'wave-view', 'build-view', 'hexagrams-view', 'maths-view', 'chance-view', 'chance-worker', 'story-view'].map((f) => `js/${f}.js`)];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
