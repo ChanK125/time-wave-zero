@@ -20,7 +20,7 @@ Upload this folder to any static host. Everything uses relative paths, so it als
 
 `serve.mjs`, `package.json`, `test/` and this file are only for development and can be left out.
 
-Over HTTPS the app also works offline after the first visit. When you change files, raise the number in `CACHE` in `sw.js`.
+Over HTTPS the app also works offline after the first visit, except for casts from live sources. Open-Meteo's free service is for non-commercial sites only. When you change files, raise the number in `CACHE` in `sw.js`.
 
 ## Where things are
 
@@ -29,9 +29,11 @@ Over HTTPS the app also works offline after the first visit. When you change fil
 | `js/engine.js` | All the mathematics, with no page code. The Mac app mirrors it. |
 | `js/*-view.js` | One file per section |
 | `data/content.json` | Hexagrams, number sets, events, story and sources. Shared with the Mac app. |
+| `data/iching.json` | The judgement, image and lines of all 64 hexagrams, in Chinese and plain English. Shared with the Mac app. |
+| `js/sources.js` | Where the randomness for a cast can come from |
 | `fonts/` | The two typefaces and their SIL Open Font Licenses |
 | `test/` | Engine tests and independently computed reference values |
 
-Settings, casts and your own events stay in your browser. The site loads nothing from anywhere else. Its two typefaces, Figtree and Marcellus, are in `fonts/` with their licences.
+Settings, readings and your own events stay in your browser. The page itself loads nothing from anywhere else. Only when you cast from a live source does your browser ask that service directly (Open-Meteo, RANDOM.ORG, the US Geological Survey, NOAA or NIST). Your question is never sent. Its two typefaces, Figtree and Marcellus, are in `fonts/` with their licences.
 
 The Story section lists the sources behind the app.

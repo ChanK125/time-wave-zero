@@ -1,8 +1,11 @@
 import { dataSet, firstOrderDifference, toJD, fromJD } from './engine.js';
+import { SOURCES } from './sources.js';
 import { dateToISO, isoToDate, zeroJD } from './util.js';
 
 const KEY = 'time-wave-zero';
+const JOURNAL = 'time-wave-zero-journal';
 const listeners = new Set();
+const journalListeners = new Set();
 export let content;
 
 export const state = {
@@ -18,7 +21,9 @@ export const state = {
   mine: [], // the visitor's own events: { id, name, date }
   draft: ['', ''], // an event typed but not added yet: name, date
   custom: null, // a wave made in Build: { name, values }
-  casts: [],
+  casts: [], // the journal, newest first: { id, lines, method, source, at, reading, question, note }
+  castFrom: 'device', // where the randomness comes from
+  castPlace: null, // a town for the weather: { name, lat, lon }
 };
 
 /** Show the last `days` before the end date, with a little empty space after it. */
@@ -32,7 +37,9 @@ const usable = (s) => s && Number.isFinite(s.from) && Number.isFinite(s.to) && s
   && Array.isArray(s.zero) && s.zero.length === 3 && s.zero.every(Number.isInteger);
 
 export async function load() {
-  content = await (await fetch(new URL('../data/content.json', import.meta.url))).json();
+  const data = async (name) => (await fetch(new URL(`../data/${name}.json`, import.meta.url))).json();
+  const [main, texts] = await Promise.all([data('content'), data('iching')]);
+  content = { ...main, texts };
   // Rebuild the derived sets from the hexagrams, so the wave shown is the wave computed.
   const steps = firstOrderDifference();
   content.sets.find((s) => s.id === 'kelley').values = dataSet(steps);
@@ -43,6 +50,8 @@ export async function load() {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (usable(saved)) Object.assign(state, saved);
   } catch { /* private browsing, or nothing saved */ }
+  openJournal();
+  if (!SOURCES.some((s) => s.id === state.castFrom)) state.castFrom = 'device';
   readLink();
   if (!setValues(state.set)) state.set = 'kelley';
   if (state.compare && !setValues(state.compare)) state.compare = '';
@@ -57,12 +66,65 @@ export const setOptions = () => [
   ...(state.custom ? [['custom', state.custom.name]] : []),
 ];
 
+// ---- The journal --------------------------------------------------------------------
+// It has its own key and is read again before every change, so two open tabs add to it
+// instead of undoing each other.
+
+export const newId = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
+const isCast = (c) => Array.isArray(c?.lines) && c.lines.length === 6 && c.lines.every((n) => [6, 7, 8, 9].includes(n));
+const named = (list) => (Array.isArray(list) ? list.filter(isCast).map((c) => (c.id ? c : { ...c, id: newId() })) : []);
+let stored = true; // whether the last write worked
+const unsaved = new Set(); // ids of readings that are newer here than in storage
+
+function readJournal() {
+  try { const text = localStorage.getItem(JOURNAL); return text === null ? null : named(JSON.parse(text)); } catch { return null; }
+}
+function openJournal() {
+  const kept = readJournal();
+  if (kept) { state.casts = kept; return; }
+  const older = named(state.casts); // they used to be saved with the settings
+  state.casts = [];
+  if (older.length) changeJournal(() => older);
+}
+/** Replaces the journal with change(journal). Returns false when the browser would not save it. */
+export function changeJournal(change) {
+  // After a failed write, the copy in memory is the fuller one.
+  const before = (stored && readJournal()) || state.casts;
+  state.casts = change(before);
+  for (const c of state.casts) if (!before.includes(c)) unsaved.add(c.id);
+  return saveJournal();
+}
+function saveJournal() {
+  try { localStorage.setItem(JOURNAL, JSON.stringify(state.casts)); stored = true; unsaved.clear(); } catch { stored = false; }
+  return stored;
+}
+/** Runs when another tab changes the journal. */
+export function onJournal(fn) { journalListeners.add(fn); }
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key !== JOURNAL && e.key !== null) return;
+  const theirs = readJournal() ?? [];
+  if (!stored) { // keep what could not be saved here, and try again now that there may be room
+    const mine = state.casts.filter((c) => unsaved.has(c.id));
+    const known = new Set(theirs.map((c) => c.id));
+    state.casts = [...mine.filter((c) => !known.has(c.id)), ...theirs.map((c) => mine.find((m) => m.id === c.id) ?? c)];
+    saveJournal();
+  } else state.casts = theirs;
+  for (const fn of journalListeners) fn();
+});
+
 let timer;
+function write() {
+  clearTimeout(timer);
+  timer = 0;
+  try { localStorage.setItem(KEY, JSON.stringify({ ...state, casts: stored ? undefined : state.casts })); } catch { /* not kept */ }
+}
+globalThis.addEventListener?.('pagehide', () => { if (timer) write(); });
+
 export function update(patch = {}) {
   Object.assign(state, patch);
   for (const fn of listeners) fn();
   clearTimeout(timer);
-  timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* not kept */ } }, 300);
+  timer = setTimeout(write, 300);
 }
 export function onUpdate(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 

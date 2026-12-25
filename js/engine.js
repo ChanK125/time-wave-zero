@@ -180,6 +180,79 @@ export function readCast(lines) {
   return { primary, relating, changing: lines.flatMap((l, i) => (l === 6 || l === 9 ? [i + 1] : [])) };
 }
 
+/** The face of each coin, 2 or 3, for the six lines. A byte below 128 is a 2. */
+export const coinFaces = (bytes) => Array.from({ length: 6 }, (_, i) => [0, 1, 2].map((j) => (bytes[i * 3 + j] < 128 ? 2 : 3)));
+
+/** Six lines from random bytes: 18 are used for coins, 6 for yarrow. Both give the exact odds. */
+export function castFromBytes(bytes, method) {
+  let i = 0;
+  return Array.from({ length: 6 }, () => castLine(method, () => bytes[i++] / 256));
+}
+
+/**
+ * Which texts to read first, by the usual reading of Zhu Xi's rules (12th century).
+ * Each is { of: 'primary' | 'relating', text: 'judgement' | 'all' | 1 to 6 }, weightiest first.
+ */
+export function whereToLook(lines) {
+  const { primary, changing } = readCast(lines);
+  const still = [1, 2, 3, 4, 5, 6].filter((n) => !changing.includes(n));
+  const at = (of, text) => ({ of, text });
+  switch (changing.length) {
+    case 0: return [at('primary', 'judgement')];
+    case 1: return [at('primary', changing[0])];
+    case 2: return [at('primary', changing[1]), at('primary', changing[0])];
+    case 3: return [at('primary', 'judgement'), at('relating', 'judgement')];
+    case 4: return [at('relating', still[0]), at('relating', still[1])];
+    case 5: return [at('relating', still[0])];
+    default: return [/^(1+|0+)$/.test(primary) ? at('primary', 'all') : at('relating', 'judgement')];
+  }
+}
+
+const firstPrimes = (n) => {
+  const primes = [];
+  for (let k = 2; primes.length < n; k++) if (primes.every((p) => k % p)) primes.push(k);
+  return primes;
+};
+/** The first 32 bits after the point, which is how SHA-256 defines its constants. */
+const fraction = (x) => ((x - Math.floor(x)) * 2 ** 32) | 0;
+const ROUND = firstPrimes(64).map((p) => fraction(Math.cbrt(p)));
+const START = firstPrimes(8).map((p) => fraction(Math.sqrt(p)));
+
+/** SHA-256 of a text, as 32 bytes. Written out because browsers only offer it over HTTPS. */
+export function sha256(text) {
+  const data = new TextEncoder().encode(text);
+  const size = (((data.length + 8) >> 6) + 1) << 6;
+  const block = new Uint8Array(size);
+  block.set(data);
+  block[data.length] = 0x80;
+  const view = new DataView(block.buffer);
+  view.setUint32(size - 8, Math.floor(data.length / 2 ** 29));
+  view.setUint32(size - 4, (data.length * 8) >>> 0);
+  const turn = (x, n) => (x >>> n) | (x << (32 - n));
+  const hash = START.slice();
+  const w = new Int32Array(64);
+  for (let o = 0; o < size; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = w[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + w[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10));
+    }
+    let [a, b, c, d, e, f, g, k] = hash;
+    for (let i = 0; i < 64; i++) {
+      const t = (k + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + w[i]) | 0;
+      const u = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      [k, g, f, e, d, c, b, a] = [g, f, e, (d + t) | 0, c, b, a, (t + u) | 0];
+    }
+    [a, b, c, d, e, f, g, k].forEach((x, i) => { hash[i] = (hash[i] + x) | 0; });
+  }
+  const out = new DataView(new ArrayBuffer(32));
+  hash.forEach((x, i) => out.setInt32(i * 4, x));
+  return new Uint8Array(out.buffer);
+}
+
+/** The bytes behind a cast from an outside reading. The same reading and moment always give the same cast. */
+export const mixReading = (reading, at) => sha256(`${reading} | ${at}`);
+
 // ---- Seeded randomness and sequence statistics ---------------------------------
 
 /** mulberry32: small, seedable, and identical in the Mac app. */

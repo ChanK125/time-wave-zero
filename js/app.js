@@ -2,13 +2,13 @@ import { load } from './state.js';
 import { h, watchTheme, framed } from './util.js';
 import { waveView } from './wave-view.js';
 import { buildView } from './build-view.js';
-import { hexagramsView } from './hexagrams-view.js';
+import { ichingView } from './iching-view.js';
 import { mathsView } from './maths-view.js';
 import { chanceView } from './chance-view.js';
 import { storyView } from './story-view.js';
 
 const VIEWS = {
-  wave: ['Wave', waveView], build: ['Build', buildView], hexagrams: ['Hexagrams', hexagramsView],
+  wave: ['Wave', waveView], build: ['Build', buildView], iching: ['I Ching', ichingView],
   mathematics: ['Mathematics', mathsView], chance: ['Chance', chanceView], story: ['Story', storyView],
 };
 const main = document.querySelector('main');
@@ -16,6 +16,7 @@ const made = {};
 let open;
 
 function show(id) {
+  if (id === 'hexagrams') id = 'iching'; // its name in older links
   if (!(id in VIEWS)) id = 'wave';
   if (open === id) return;
   if (open) { made[open].hidden = true; made[open].hide?.(); }
