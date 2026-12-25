@@ -1,0 +1,2 @@
+{ "name": "Time wave zero", "short_name": "Time wave", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#17456a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
