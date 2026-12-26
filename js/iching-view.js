@@ -1,6 +1,7 @@
 import { readCast } from './engine.js';
 import { state, changeJournal, onJournal } from './state.js';
-import { h, segments, hexagram, calm } from './util.js';
+import { h, segments, hexagram, calm, framed, download } from './util.js';
+import { toFile, fromFile, fileName, merge, restored, TOO_BIG } from './journal-file.js';
 import { castPanel, notes, syncNote } from './cast-panel.js';
 import { browsePanel } from './hexagrams-view.js';
 import { pairGame } from './pair-game.js';
@@ -15,21 +16,57 @@ function journalPanel(look) {
   const list = h('ul', { class: 'journal' });
   const say = h('p', { role: 'status', class: 'small', tabIndex: -1 });
   const same = (a, b) => !!a && a.id === b.id;
-  const remove = (c) => { changeJournal((all) => all.filter((x) => !same(x, c))); open = null; draw(); say.textContent = 'Reading deleted.'; (list.querySelector('button') ?? say).focus(); };
+  const remove = (c) => { const kept = changeJournal((all) => all.filter((x) => !same(x, c))); open = null; draw(); say.textContent = kept ? 'Reading deleted.' : 'Reading deleted here, but your browser would not save the change, so it may be back when you reopen this page.'; (list.querySelector('button') ?? say).focus(); };
   const clear = h('button', { class: 'quiet danger', onclick: () => {
     if (!clearing) { clearing = true; clear.textContent = `Really delete all ${state.casts.length}? This can’t be undone.`; return; }
     changeJournal(() => []); open = null; draw(); say.textContent = 'Journal cleared.'; say.focus();
   }, onblur: () => { if (clearing) { clearing = false; clear.textContent = 'Delete all'; } } }, 'Delete all');
   const find = h('label', { class: 'field', for: 'find-cast' }, h('span', {}, 'Find in your journal'), h('input', { id: 'find-cast', type: 'search', oninput: (e) => { query = e.target.value.trim().toLowerCase(); draw(); } }));
+  // ---- Saving a copy and restoring it ----
+  const paste = h('textarea', { id: 'paste-journal', rows: 4, spellcheck: 'false' });
+  const save = async () => {
+    const n = state.casts.length;
+    const text = toFile(state.casts);
+    if (framed) { // a page inside another may not save files
+      try { await navigator.clipboard.writeText(text); say.textContent = `${n === 1 ? 'Your reading is' : `Your ${n} readings are`} copied. Paste ${n === 1 ? 'it' : 'them'} into a note or an email to yourself and keep it.`; } catch { say.textContent = 'Your browser did not allow copying.'; }
+      return;
+    }
+    download(fileName(), new Blob([text], { type: 'application/json' }));
+    say.textContent = `Saving ${n} ${n === 1 ? 'reading' : 'readings'}. Look in your downloads for the newest file whose name starts with time-wave-zero-journal.`;
+  };
+  function restore(text) {
+    let found;
+    try { found = fromFile(text); } catch (e) { say.textContent = e.message; return false; }
+    let did;
+    const kept = changeJournal((all) => { did = merge(all, found.readings); return did.casts; });
+    query = ''; find.querySelector('input').value = '';
+    draw();
+    say.textContent = restored(did, found.damaged) + (kept ? '' : ' Your browser is not letting this page save your journal, so anything new in it will be gone when you close it.');
+    return true;
+  }
+  const chooser = h('input', { type: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'A saved copy of your journal', onchange: async () => {
+    const file = chooser.files[0];
+    chooser.value = ''; // so the same file can be chosen again
+    if (!file) return;
+    let text = '';
+    try { if (file.size <= TOO_BIG) text = await file.text(); } catch { say.textContent = 'Your browser could not open that file.'; return; }
+    restore(text);
+  } });
+  const saver = h('button', { onclick: save }, framed ? 'Copy the whole journal' : 'Save a copy');
+  const keep = h('div', { class: 'keep' },
+    h('p', { class: 'small' }, 'Your readings are kept in this browser only. Some browsers, such as Safari, can clear them if you stay away for a while, so save a copy now and then. Anyone who has the copy can read it.'),
+    h('div', { class: 'row' }, saver, h('button', { onclick: () => chooser.click() }, 'Restore from a copy'), chooser),
+    h('details', {}, h('summary', {}, 'Paste a copy instead'), h('label', { class: 'field', for: 'paste-journal' }, h('span', {}, 'The whole text of the copy'), paste),
+      h('div', { class: 'row' }, h('button', { onclick: () => { if (restore(paste.value)) paste.value = ''; } }, 'Restore this text'))));
   const empty = h('p', { class: 'empty' });
   const tests = h('p', {});
   const drawTests = () => { tests.textContent = tally(state.casts); tests.hidden = !tests.textContent; };
   function draw() {
     clearing = false; clear.textContent = 'Delete all'; say.textContent = ''; drawTests();
     const shown = state.casts.filter((c) => !query || `${castName(c)} ${c.question ?? ''} ${c.hope ?? ''} ${c.note ?? ''} ${sourceName(c)} ${when(c)}`.toLowerCase().includes(query));
-    find.hidden = clear.hidden = !state.casts.length;
+    find.hidden = clear.hidden = saver.hidden = !state.casts.length;
     empty.hidden = shown.length > 0;
-    empty.textContent = state.casts.length ? 'Nothing in your journal matches that.' : 'Your readings are saved here, in this browser only. Cast one to begin.';
+    empty.textContent = state.casts.length ? 'Nothing in your journal matches that.' : 'No readings yet. Cast one to begin, or restore a copy you saved.';
     list.replaceChildren(...shown.map((c) => {
       const r = readCast(c.lines);
       const isOpen = same(open, c);
@@ -39,12 +76,12 @@ function journalPanel(look) {
       isOpen && h('div', { class: 'opened' }, reading(c, look), notes(c, () => remove(c))));
     }));
   }
-  const el = h('div', { class: 'band' }, h('div', { class: 'row' }, find, clear), tests, say, empty, list);
+  const el = h('div', { class: 'band' }, keep, say, h('div', { class: 'row' }, find, clear), tests, empty, list);
   el.show = draw;
   /** After a change in another tab. Focus in the list stays where it is. */
   el.refresh = () => {
     const kept = open && state.casts.find((c) => same(open, c));
-    drawTests();
+    drawTests(); saver.hidden = !state.casts.length;
     if (kept && list.contains(document.activeElement)) syncNote(list, kept); else draw();
   };
   return el;

@@ -65,6 +65,18 @@ test('a reading that could not be saved survives a change in another tab, and is
   assert.ok(!journal().some((c) => c.id === 'unsaved'));
 });
 
+test('old readings restored while storage was full take their place by date once there is room', () => {
+  const dated = (id, at) => ({ ...cast(id), at });
+  a.changeJournal(() => [dated('dec', '2026-12-01T00:00:00.000Z'), dated('nov', '2026-11-01T00:00:00.000Z')]);
+  handlers[1]({ key: 'time-wave-zero-journal' });
+  full = true;
+  a.changeJournal((l) => [...l, dated('jan', '2026-01-01T00:00:00.000Z')]);
+  full = false;
+  b.changeJournal((l) => l.map((c) => ({ ...c, note: 'b' })));
+  handlers[0]({ key: 'time-wave-zero-journal' });
+  assert.deepEqual(journal().map((c) => c.id), ['dec', 'nov', 'jan']);
+});
+
 test('a hope and a test are kept through edits and reloads', async () => {
   const more = { hope: 'a yes', blind: { other: 5, right: false } };
   a.changeJournal((l) => [{ ...cast('tested'), ...more }, ...l]);

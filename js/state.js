@@ -1,6 +1,7 @@
 import { dataSet, firstOrderDifference, toJD, fromJD } from './engine.js';
 import { SOURCES, NOISE } from './sources.js';
 import { dateToISO, isoToDate, zeroJD } from './util.js';
+import { newestFirst } from './journal-file.js';
 
 const KEY = 'time-wave-zero';
 const JOURNAL = 'time-wave-zero-journal';
@@ -110,7 +111,7 @@ globalThis.addEventListener?.('storage', (e) => {
   if (!stored) { // keep what could not be saved here, and try again now that there may be room
     const mine = state.casts.filter((c) => unsaved.has(c.id));
     const known = new Set(theirs.map((c) => c.id));
-    state.casts = [...mine.filter((c) => !known.has(c.id)), ...theirs.map((c) => mine.find((m) => m.id === c.id) ?? c)];
+    state.casts = newestFirst([...mine.filter((c) => !known.has(c.id)), ...theirs.map((c) => mine.find((m) => m.id === c.id) ?? c)]);
     saveJournal();
   } else state.casts = theirs;
   for (const fn of journalListeners) fn();

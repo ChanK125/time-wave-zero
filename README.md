@@ -31,11 +31,12 @@ Over HTTPS the app also works offline after the first visit, except for casts fr
 | `data/content.json` | Hexagrams, number sets, events, story and sources. Shared with the Mac app. |
 | `data/iching.json` | The judgement, image and lines of all 64 hexagrams, in Chinese and plain English. Shared with the Mac app. |
 | `js/cast-panel.js`, `js/reading.js` | Casting, the questions before a reading, and the reading itself |
+| `js/journal-file.js` | Saving a copy of the journal and restoring it. The Mac app uses the same file. |
 | `js/pair-game.js` | The pairing game |
 | `js/sources.js` | Where the randomness for a cast can come from |
 | `fonts/` | The two typefaces and their SIL Open Font Licenses |
 | `test/` | Engine tests and independently computed reference values |
 
-Settings, readings and your own events stay in your browser. The page itself loads nothing from anywhere else. Only when you cast from a live source does your browser ask that service directly (Open-Meteo, RANDOM.ORG, the US Geological Survey, NOAA or NIST). Your question is never sent. If you ask RANDOM.ORG for the numbers of a day or for a word, it is sent that day or a scrambled code of the word, not the word itself. What you hoped for and how your tests went stay in your journal, in this browser. Its two typefaces, Figtree and Marcellus, are in `fonts/` with their licences.
+Settings, readings and your own events stay in your browser. The page itself loads nothing from anywhere else. Only when you cast from a live source does your browser ask that service directly (Open-Meteo, RANDOM.ORG, the US Geological Survey, NOAA or NIST). Your question is never sent. If you ask RANDOM.ORG for the numbers of a day or for a word, it is sent that day or a scrambled code of the word, not the word itself. What you hoped for and how your tests went stay in your journal, in this browser. They leave it only if you save a copy of the journal, which is a plain file that anyone who has it can read. Its two typefaces, Figtree and Marcellus, are in `fonts/` with their licences.
 
 The Story section lists the sources behind the app.

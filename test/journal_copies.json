@@ -1,0 +1,1200 @@
+{
+ "files": [
+  {
+   "name": "every part is kept",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[{\"id\":\"full\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"yarrow\",\"source\":\"weather\",\"lines\":[7,8,9,6,7,8],\"question\":\"Which way? “Left” or é 右 🙂\",\"hope\":\"a yes\",\"reading\":\"London: 7.4 °C / \\\"calm\\\"\",\"blind\":{\"other\":64,\"right\":false},\"note\":\"One\\nTwo\\\\three\"},{\"id\":\"plain\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"12-34\",\"when\":\"1 Jan, 10:00\",\"method\":\"coins\",\"lines\":[6,6,6,6,6,6]}]}",
+   "readings": [
+    {
+     "id": "full",
+     "at": "2026-12-25T09:30:00.123Z",
+     "method": "yarrow",
+     "source": "weather",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "question": "Which way? “Left” or é 右 🙂",
+     "hope": "a yes",
+     "reading": "London: 7.4 °C / \"calm\"",
+     "blind": {
+      "other": 64,
+      "right": false
+     },
+     "note": "One\nTwo\\three"
+    },
+    {
+     "id": "plain",
+     "at": "2026-12-25T09:30:00.123Z",
+     "method": "coins",
+     "source": "device",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "id": "12-34",
+     "when": "1 Jan, 10:00",
+     "method": "coins",
+     "lines": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ]
+    }
+   ],
+   "damaged": 0
+  },
+  {
+   "name": "spaces, a byte order mark and unknown parts do no harm",
+   "text": "﻿  {\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[{\"id\":\"a\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"colour\":\"red\",\"hope\":null,\"note\":\"\"}],\"extra\":[1]}\n",
+   "readings": [
+    {
+     "id": "a",
+     "at": "2026-12-25T09:30:00.123Z",
+     "method": "coins",
+     "source": "device",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ]
+    }
+   ],
+   "damaged": 0
+  },
+  {
+   "name": "an empty journal",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "readings": [],
+   "damaged": 0
+  },
+  {
+   "name": "damaged readings are left out one by one",
+   "damaged": 25,
+   "readings": [
+    {
+     "id": "good",
+     "at": "2026-12-25T09:30:00.123Z",
+     "method": "coins",
+     "source": "device",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ]
+    }
+   ],
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[{\"id\":\"five lines\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[8,9,6,7,8]},{\"id\":\"a five\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[5,7,7,7,7,7]},{\"id\":\"words\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[\"7\",7,7,7,7,7]},{\"id\":\"half\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7.5,7,7,7,7,7]},{\"id\":\"no lines\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\"},{\"id\":\"lines are words\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":\"789678\"},{\"id\":\"\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":5,\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},null,\"text\",7,[],{\"id\":\"odd method\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"dice\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"no method\",\"at\":\"2026-12-25T09:30:00.123Z\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"odd source\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"moon\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"no such day\",\"at\":\"2026-02-30T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"no such hour\",\"at\":\"2026-02-20T25:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"not exact\",\"at\":\"2026-12-25\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"a number\",\"at\":5,\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]},{\"id\":\"odd note\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"note\":5},{\"id\":\"odd test\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"blind\":{\"other\":65,\"right\":true}},{\"id\":\"odd test 0\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"blind\":{\"other\":0,\"right\":true}},{\"id\":\"odd answer\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"blind\":{\"other\":5,\"right\":1}},{\"id\":\"empty test\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8],\"blind\":{}},{\"id\":\"good\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,6,7,8]}]}"
+  },
+  {
+   "name": "nothing",
+   "text": "",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "not JSON",
+   "text": "Question: will it?",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "cut short",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[{\"id\":\"a\",\"at\":\"2026-12-25T09:30:00.123Z\",\"method\":\"coins\",\"source\":\"device\",\"lines\":[7,8,9,",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "a list",
+   "text": "[]",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "null",
+   "text": "null",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "another app",
+   "text": "{\"app\":\"Other\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "another kind",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"events\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "no format",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "format 0",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":0,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "format in words",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":\"1\",\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":[]}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "no readings",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\"}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "readings of the wrong shape",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":1,\"saved\":\"2026-12-25T10:00:00.000Z\",\"readings\":{}}",
+   "error": "That is not a copy of a journal from Time wave zero. Nothing was changed."
+  },
+  {
+   "name": "a newer format",
+   "text": "{\"app\":\"Time wave zero\",\"kind\":\"journal\",\"format\":2,\"saved\":\"2026-12-25T10:00:00.000Z\",\"entries\":[]}",
+   "error": "That copy was made by a newer version of the app, so this one cannot read it. Nothing was changed."
+  }
+ ],
+ "merges": [
+  {
+   "name": "into an empty journal",
+   "here": [],
+   "copy": [
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    }
+   ],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    }
+   ],
+   "says": "2 readings restored."
+  },
+  {
+   "name": "newest first, and undated ones last",
+   "here": [
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    },
+    {
+     "id": "old",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "when": "long ago"
+    }
+   ],
+   "copy": [
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z"
+    },
+    {
+     "id": "older",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "when": "long ago"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    }
+   ],
+   "damaged": 1,
+   "casts": [
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    },
+    {
+     "id": "old",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "when": "long ago"
+    },
+    {
+     "id": "older",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "when": "long ago"
+    }
+   ],
+   "says": "3 readings restored. 1 was already here. 1 reading in the file was damaged and left out."
+  },
+  {
+   "name": "the same copy twice",
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "x"
+    }
+   ],
+   "copy": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "x"
+    }
+   ],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "x"
+    }
+   ],
+   "says": "Nothing to add. 1 reading in that copy is already here."
+  },
+  {
+   "name": "nothing here moves when nothing is added",
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    }
+   ],
+   "copy": [
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    }
+   ],
+   "damaged": 2,
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    }
+   ],
+   "says": "Nothing to add. 2 readings in that copy are already here. 2 readings in the file were damaged and left out."
+  },
+  {
+   "name": "notes: the fuller one, or both",
+   "damaged": 0,
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "long note, longer"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "short"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "mine"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z",
+     "note": "only here"
+    }
+   ],
+   "copy": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "long note"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "short, then more"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z",
+     "note": "new"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "theirs"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z"
+    }
+   ],
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "long note, longer"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "short, then more"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z",
+     "note": "new"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "mine\n\nFrom the restored copy: theirs"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z",
+     "note": "only here"
+    }
+   ],
+   "says": "No new readings. 5 readings in that copy are already here. Notes from the copy were added to 3 readings."
+  },
+  {
+   "name": "both notes are joined only once",
+   "here": [
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "mine\n\nFrom the restored copy: theirs"
+    }
+   ],
+   "copy": [
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "theirs"
+    }
+   ],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "mine\n\nFrom the restored copy: theirs"
+    }
+   ],
+   "says": "Nothing to add. 1 reading in that copy is already here."
+  },
+  {
+   "name": "a short note is not lost inside a longer word",
+   "damaged": 0,
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "no"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "I know what to do"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z",
+     "note": "no"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "caf"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z",
+     "note": "yes"
+    }
+   ],
+   "copy": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "I know what to do"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "no"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z",
+     "note": "not yet"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "café"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z",
+     "note": "yes. And then"
+    }
+   ],
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-16T09:30:00.123Z",
+     "note": "no\n\nFrom the restored copy: I know what to do"
+    },
+    {
+     "id": "b",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-15T09:30:00.123Z",
+     "note": "I know what to do\n\nFrom the restored copy: no"
+    },
+    {
+     "id": "c",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-14T09:30:00.123Z",
+     "note": "no\n\nFrom the restored copy: not yet"
+    },
+    {
+     "id": "d",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-13T09:30:00.123Z",
+     "note": "caf\n\nFrom the restored copy: café"
+    },
+    {
+     "id": "e",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-12T09:30:00.123Z",
+     "note": "yes. And then"
+    }
+   ],
+   "says": "No new readings. 5 readings in that copy are already here. Notes from the copy were added to 5 readings."
+  },
+  {
+   "name": "swapping copies back and forth does not repeat notes",
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "x\n\nFrom the restored copy: y"
+    }
+   ],
+   "copy": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "y\n\nFrom the restored copy: x"
+    }
+   ],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "x\n\nFrom the restored copy: y"
+    }
+   ],
+   "says": "Nothing to add. 1 reading in that copy is already here."
+  },
+  {
+   "name": "one reading twice in a file",
+   "here": [],
+   "copy": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    },
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "later"
+    }
+   ],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z",
+     "note": "later"
+    }
+   ],
+   "says": "1 reading restored. 1 was already here. Notes from the copy were added to 1 reading."
+  },
+  {
+   "name": "an empty copy",
+   "here": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    }
+   ],
+   "copy": [],
+   "damaged": 0,
+   "casts": [
+    {
+     "id": "a",
+     "method": "coins",
+     "lines": [
+      7,
+      8,
+      9,
+      6,
+      7,
+      8
+     ],
+     "at": "2026-12-11T09:30:00.123Z"
+    }
+   ],
+   "says": "That copy has no readings in it."
+  },
+  {
+   "name": "nothing but damage",
+   "here": [],
+   "copy": [],
+   "damaged": 1,
+   "casts": [],
+   "says": "Nothing could be restored. 1 reading in the file was damaged and left out."
+  }
+ ]
+}

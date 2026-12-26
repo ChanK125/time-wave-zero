@@ -9,7 +9,8 @@ export const info = (hex) => content.hexagrams[kingWenNumber(hex) - 1];
 export const title = (x) => `${x.number}. ${x.name}`;
 export const castName = (c) => { const r = readCast(c.lines); return title(info(r.primary)) + (r.changing.length ? ` to ${title(info(r.relating))}` : ''); };
 export const when = (c) => (c.at ? new Date(c.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : c.when ?? '');
-export const sourceName = (c) => (c.source ? source(c.source)?.name ?? c.source : 'This device');
+/** A reading may have been restored from another device, so "This device" would not do here. */
+export const sourceName = (c) => ((c.source ?? 'device') === 'device' ? 'Random number generator' : source(c.source)?.name ?? c.source);
 
 // ---- The blind test: { other: the decoy's number, right } on a reading ----
 /** A text without its hexagram's name, which most of the images and a few judgements give away. */

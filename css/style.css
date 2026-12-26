@@ -191,6 +191,9 @@ details { border-block: 1px solid var(--rule); margin-block: 20px; }
 summary { cursor: pointer; padding: 11px 0; min-height: 44px; }
 .raw { overflow-wrap: anywhere; }
 .notes textarea { max-width: 68ch; }
+.keep + p { margin: 0 0 28px; }
+.keep details { margin-block: 12px; }
+.keep > .small { max-width: 68ch; margin: 0; }
 .journal li { border-top: 1px solid var(--rule); }
 .entry { width: 100%; display: flex; gap: 16px; align-items: center; text-align: left; border-color: transparent; border-radius: 0; padding: 12px 0; }
 .entry b { font-weight: 600; overflow-wrap: anywhere; }
