@@ -1,10 +1,11 @@
 import { dataSet, firstOrderDifference, toJD, fromJD } from './engine.js';
 import { SOURCES, NOISE } from './sources.js';
 import { dateToISO, isoToDate, zeroJD } from './util.js';
-import { newestFirst } from './journal-file.js';
+import { newestFirst, sound } from './journal-file.js';
 
 const KEY = 'time-wave-zero';
 const JOURNAL = 'time-wave-zero-journal';
+const UNREADABLE = 'time-wave-zero-journal-unreadable';
 const listeners = new Set();
 const journalListeners = new Set();
 export let content;
@@ -50,10 +51,7 @@ export async function load() {
   content.sets.find((s) => s.id === 'watkins').values = dataSet(steps, false);
   frame(25600); // the last cycle, with room for Hiroshima at its edge
   state.pin = toJD(1969, 7, 20);
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    if (usable(saved)) Object.assign(state, saved);
-  } catch { /* private browsing, or nothing saved */ }
+  openSettings();
   openJournal();
   if (!SOURCES.some((s) => s.id === state.castFrom)) state.castFrom = 'device';
   if (!NOISE.some(([id]) => id === state.castNoise)) state.castNoise = 'new';
@@ -71,57 +69,165 @@ export const setOptions = () => [
   ...(state.custom ? [['custom', state.custom.name]] : []),
 ];
 
+function openSettings() {
+  let text = null;
+  try { text = localStorage.getItem(KEY); } catch { blind = true; }
+  try {
+    const saved = JSON.parse(text);
+    if (usable(saved)) Object.assign(state, saved); else if (saved?.casts) state.casts = saved.casts;
+  } catch { if (text.includes('"casts":[{')) held = text; } // the journal used to be in here too
+}
+
 // ---- The journal --------------------------------------------------------------------
-// It has its own key and is read again before every change, so two open tabs add to it
-// instead of undoing each other.
+// It has its own key, so that several open tabs can add to it instead of undoing each other.
+// Every change reads it once, joins what is new here to what is stored, and writes that.
+// Whatever cannot be read is put aside under a key of its own first, so it is never written over.
 
 export const newId = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
-const isCast = (c) => Array.isArray(c?.lines) && c.lines.length === 6 && c.lines.every((n) => [6, 7, 8, 9].includes(n));
-const named = (list) => (Array.isArray(list) ? list.filter(isCast).map((c) => (c.id ? c : { ...c, id: newId() })) : []);
 let stored = true; // whether the last write worked
-const unsaved = new Set(); // ids of readings that are newer here than in storage
+const unsaved = new Set(); // ids of readings that storage lacks, or has an older version of
+const gone = new Set(); // ids of readings deleted here that storage still has
+let blind = false; // whether the settings could not be read when the page opened
+let stuck = ''; // unreadable text still in the journal's place
+let held = ''; // unreadable text still in the settings' place
+let isNew = false; // whether something unreadable was found since the page opened
 
-function readJournal() {
-  try { const text = localStorage.getItem(JOURNAL); return text === null ? null : named(JSON.parse(text)); } catch { return null; }
+/** The readings that are sound, and the text of those that are not. `casts` is null when none of it could be read. */
+function sift(list) {
+  if (!Array.isArray(list)) return { casts: null, bad: JSON.stringify(list) };
+  const casts = [];
+  const bad = [];
+  for (const c of list) {
+    const whole = { id: newId(), method: 'coins', ...c }; // the oldest readings had neither
+    if (sound(whole)) casts.push(c.id ? c : { ...c, id: whole.id }); else bad.push(c);
+  }
+  return { casts, bad: bad.length ? JSON.stringify(bad, null, 2) : '' };
 }
-function openJournal() {
+/** Null when there is no journal. */
+function parse(text) {
+  if (!text || text === 'null') return null;
+  let list;
+  try { list = JSON.parse(text); } catch { return { casts: null, bad: text }; }
+  return Array.isArray(list) ? sift(list) : { casts: null, bad: text };
+}
+/** `shut` when the browser will not say, which is not the same as no journal. */
+function readJournal() {
+  let kept;
+  try { kept = parse(localStorage.getItem(JOURNAL)); } catch { return { shut: true }; }
+  return !kept && blind ? { shut: true } : kept; // it may still be among the settings
+}
+/** Adds to what is kept aside. Returns false when the browser would not save it. */
+function putAside(text) {
+  isNew = true;
+  try {
+    const before = localStorage.getItem(UNREADABLE) ?? '';
+    if (!before.includes(text)) localStorage.setItem(UNREADABLE, before ? `${before}\n\n${text}` : text);
+    return true;
+  } catch { return false; }
+}
+/** What could not be read. `isStuck` when it is still in the journal's place, so that nothing new can be saved. */
+export function unreadable() {
+  let text = '';
+  try { text = localStorage.getItem(UNREADABLE) ?? ''; } catch { /* nothing to show */ }
+  for (const part of [held, stuck]) if (!text.includes(part)) text = text ? `${text}\n\n${part}` : part;
+  return { text, isNew, isStuck: !!stuck && !stored };
+}
+/** Deletes it for good. Returns false when the browser would not. */
+export function dropUnreadable() {
+  const { text } = unreadable();
   const kept = readJournal();
-  if (kept) { state.casts = kept; return; }
-  const older = named(state.casts); // they used to be saved with the settings
-  state.casts = [];
-  if (older.length) changeJournal(() => older);
+  if (kept?.shut) return false; // nor could it all be shown
+  try { if (text.includes(localStorage.getItem(UNREADABLE) ?? '')) localStorage.removeItem(UNREADABLE); else return false; } catch { return false; }
+  if (kept?.bad && text.includes(kept.bad)) { // perhaps only another tab knows that it is still there
+    const { bad } = kept;
+    state.casts = join(kept);
+    if (!saveJournal(null)) { stuck = bad; return false; }
+  } else stuck = '';
+  const old = held;
+  held = '';
+  if (old && !write()) { held = old; return false; }
+  return true;
+}
+
+function openJournal() {
+  const older = sift(state.casts ?? []); // they used to be saved with the settings
+  if (older.bad) held = older.bad;
+  const kept = readJournal();
+  if (kept?.casts) {
+    state.casts = kept.casts;
+    if (kept.bad) saveJournal(kept);
+  } else {
+    state.casts = older.casts ?? [];
+    for (const c of state.casts) unsaved.add(c.id);
+    if ((kept || state.casts.length) && saveJournal(kept) && state.casts.length) write(); // the old copy has served
+  }
+  if (held) write();
+}
+/** What is stored, with what is newer here. Damage in storage may have taken readings that this page still has. */
+function join({ casts, bad }) {
+  if (!casts) { for (const c of state.casts) unsaved.add(c.id); return state.casts; }
+  const known = new Set(casts.map((c) => c.id));
+  if (bad) for (const c of state.casts) if (!known.has(c.id)) unsaved.add(c.id);
+  const mine = new Map(state.casts.filter((c) => unsaved.has(c.id)).map((c) => [c.id, c]));
+  const all = casts.filter((c) => !gone.has(c.id)).map((c) => mine.get(c.id) ?? c);
+  const missing = [...mine.values()].filter((c) => !known.has(c.id));
+  return missing.length ? newestFirst([...missing, ...all]) : all;
 }
 /** Replaces the journal with change(journal). Returns false when the browser would not save it. */
 export function changeJournal(change) {
-  // After a failed write, the copy in memory is the fuller one.
-  const before = (stored && readJournal()) || state.casts;
+  let kept = readJournal();
+  if (kept && !kept.shut) state.casts = join(kept);
+  // Mended before it is changed, so that other tabs can tell what was damaged from what is deleted.
+  if (kept?.bad && saveJournal(kept)) kept = null;
+  const before = state.casts;
   state.casts = change(before);
-  for (const c of state.casts) if (!before.includes(c)) unsaved.add(c.id);
-  return saveJournal();
+  const left = new Set(state.casts.map((c) => c.id));
+  for (const c of before) if (!left.has(c.id)) { gone.add(c.id); unsaved.delete(c.id); }
+  const same = new Set(before);
+  for (const c of state.casts) if (!same.has(c)) { unsaved.add(c.id); gone.delete(c.id); }
+  return saveJournal(kept);
 }
-function saveJournal() {
-  try { localStorage.setItem(JOURNAL, JSON.stringify(state.casts)); stored = true; unsaved.clear(); } catch { stored = false; }
-  return stored;
+/** Writes the journal in place of `kept`, which was just read. Not if that would destroy something. */
+function saveJournal(kept) {
+  if (kept?.shut) return (stored = false);
+  stuck = kept?.bad ?? '';
+  if (stuck && !putAside(stuck)) return (stored = false);
+  try { localStorage.setItem(JOURNAL, JSON.stringify(state.casts)); } catch { return (stored = false); }
+  unsaved.clear();
+  gone.clear();
+  stuck = '';
+  if (!stored) { stored = true; write(); } // the copy kept with the settings meanwhile has served
+  return true;
 }
 /** Runs when another tab changes the journal. */
 export function onJournal(fn) { journalListeners.add(fn); }
 globalThis.addEventListener?.('storage', (e) => {
-  if (e.key !== JOURNAL && e.key !== null) return;
-  const theirs = readJournal() ?? [];
-  if (!stored) { // keep what could not be saved here, and try again now that there may be room
-    const mine = state.casts.filter((c) => unsaved.has(c.id));
-    const known = new Set(theirs.map((c) => c.id));
-    state.casts = newestFirst([...mine.filter((c) => !known.has(c.id)), ...theirs.map((c) => mine.find((m) => m.id === c.id) ?? c)]);
-    saveJournal();
-  } else state.casts = theirs;
+  if (e.key === JOURNAL || e.key === null) follow(e);
+  else if (e.key === KEY && held) held = ''; // the other tab has put it aside, or its visitor has deleted it
+  else if (e.key !== UNREADABLE) return;
   for (const fn of journalListeners) fn();
 });
+/** Takes over the journal another tab has written, without losing what only this one has. */
+function follow({ oldValue, newValue }) {
+  const kept = readJournal();
+  if (kept?.shut) return;
+  if (parse(oldValue)?.bad) { // the other tab found it damaged, and could not save what it could not read
+    const known = new Set(parse(newValue)?.casts?.map((c) => c.id));
+    for (const c of state.casts) if (!known.has(c.id)) unsaved.add(c.id);
+  }
+  state.casts = join(kept ?? { casts: [] });
+  if (kept?.bad || unsaved.size || gone.size) saveJournal(kept); else { stored = true; stuck = ''; }
+}
 
 let timer;
+/** Saves the settings. Returns false when the browser would not, or when that would destroy something. */
 function write() {
   clearTimeout(timer);
   timer = 0;
-  try { localStorage.setItem(KEY, JSON.stringify({ ...state, casts: stored ? undefined : state.casts })); } catch { /* not kept */ }
+  if (blind || (held && !putAside(held))) return false;
+  try { localStorage.setItem(KEY, JSON.stringify({ ...state, casts: stored ? undefined : state.casts })); } catch { return false; }
+  held = '';
+  return true;
 }
 globalThis.addEventListener?.('pagehide', () => { if (timer) write(); });
 

@@ -191,6 +191,10 @@ details { border-block: 1px solid var(--rule); margin-block: 20px; }
 summary { cursor: pointer; padding: 11px 0; min-height: 44px; }
 .raw { overflow-wrap: anywhere; }
 .notes textarea { max-width: 68ch; }
+.lost { background: var(--sky); border-radius: 6px; padding: 18px 22px 10px; margin-bottom: 24px; }
+.lost h2 { font-size: 22px; }
+.lost .row { margin-block: 0 8px; }
+.lost > button { margin-bottom: 8px; }
 .keep + p { margin: 0 0 28px; }
 .keep details { margin-block: 12px; }
 .keep > .small { max-width: 68ch; margin: 0; }

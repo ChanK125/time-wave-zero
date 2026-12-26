@@ -13,7 +13,7 @@ const NEWER = 'That copy was made by a newer version of the app, so this one can
 const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isMoment = (s) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString() === s;
 
-export const fileName = (now = new Date()) => `time-wave-zero-journal-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`;
+export const fileName = (now = new Date(), end = '.json') => `time-wave-zero-journal-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}${end}`;
 
 /** One reading with the parts the file keeps, in order, and nothing empty. `when` is only for old readings with no exact moment. */
 function tidy(c) {
@@ -30,7 +30,8 @@ function tidy(c) {
 
 export const toFile = (casts, now = new Date()) => `${JSON.stringify({ app: APP, kind: 'journal', format: FORMAT, saved: now.toISOString(), readings: casts.map(tidy) }, null, 2)}\n`;
 
-function sound(c) {
+/** Whether every part of a reading is as the app writes it. */
+export function sound(c) {
   if (!isObject(c)) return false;
   const has = (k) => c[k] !== undefined && c[k] !== null;
   return typeof c.id === 'string' && c.id !== ''

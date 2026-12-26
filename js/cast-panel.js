@@ -1,5 +1,5 @@
 import { castFromBytes, coinFaces, mixReading, sha256, readCast, decoy, EXCAVATED } from './engine.js';
-import { state, content, update, changeJournal, newId } from './state.js';
+import { state, content, update, changeJournal, newId, unreadable } from './state.js';
 import { SOURCES, NOISE, source, takeReading, findPlace } from './sources.js';
 import { h, select, segments, toggle, hexagram, calm } from './util.js';
 import { LINE, info, reading, castName, asText, picked, tally, unnamed } from './reading.js';
@@ -10,7 +10,8 @@ const MOVES = 150;
 const DROPPED = 'That cast was dropped before you read it.';
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-export function castPanel(look) {
+/** `look(number)` opens a hexagram, `toJournal()` the journal. */
+export function castPanel(look, toJournal) {
   let method = 'coins';
   let from = state.castFrom;
   let place = state.castPlace;
@@ -296,7 +297,7 @@ export function castPanel(look) {
     noteBox.replaceChildren(notes(c));
     result.replaceChildren(testBox, reading(c, look), noteBox);
     result.hidden = false;
-    drawTable(); drawActions();
+    drawTable(); drawActions(); drawLost();
     status.textContent = `${castName(c)}. ${saved ? 'Saved in your journal.' : UNSAVED}`;
     result.focus({ preventScroll: true });
     result.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
@@ -314,13 +315,18 @@ export function castPanel(look) {
   let ownChoice = false; // once someone folds or unfolds it, it stays that way
   howLine.addEventListener('click', () => { ownChoice = true; });
   roomy.addEventListener('change', () => { if (!ownChoice) how.open = roomy.matches; });
+  // Only when it was found on this visit. The journal itself says so for as long as it is kept.
+  const lost = h('div', { class: 'lost' }, h('p', {}, 'Some of your journal could not be read. Nothing has been deleted.'), h('button', { onclick: toJournal }, 'See your journal'));
+  const drawLost = () => { const { text, isNew } = unreadable(); lost.hidden = !text || !isNew; };
+  drawLost();
   const el = h('div', {}, h('div', { class: 'band split' },
-    h('div', {}, h('div', { class: 'fields' }, h('label', { class: 'field wide', for: 'question' }, h('span', {}, 'Your question (optional, stays in this browser)'), question)),
+    h('div', {}, lost, h('div', { class: 'fields' }, h('label', { class: 'field wide', for: 'question' }, h('span', {}, 'Your question (optional, stays in this browser)'), question)),
       how, extra, actions, status),
     h('div', {}, table, secret, odds)), h('div', { class: 'band after' }, before), h('div', { class: 'band after' }, result));
   el.hide = () => { if (timer || busy) reset(); };
   /** The reading on show may have been edited or deleted in the journal, or in another tab. */
   el.show = () => {
+    drawLost();
     if (!last) return;
     const kept = state.casts.find((c) => c.id === last.id);
     if (!kept) reset('That reading was deleted from your journal.');
